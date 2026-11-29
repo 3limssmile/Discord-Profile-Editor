@@ -31,14 +31,23 @@
       <div class="seg" role="radiogroup" aria-label="Widok">
         <label><input type="radio" name="view" value="modal"><span>Pełny profil</span></label>
         <label><input type="radio" name="view" value="popout"><span>Wyskakujące okno</span></label>
+        <label><input type="radio" name="view" value="sidebar"><span>Panel boczny</span></label>
       </div>
     </header>
     <div class="panel-intro">
-      <p class="notice" role="note">Nieoficjalne narzędzie fanowskie, niezwiązane z Discord Inc. Tylko podgląd – niczego nie zmienia na koncie.</p>
+      <p class="notice" role="note">Nieoficjalne narzędzie fanowskie, niezwiązane z Discord Inc. Tylko podgląd, niczego nie zmienia na koncie.</p>
       <div class="login-card">
         <button type="button" class="btn primary discord-login" id="loginBtn"><svg class="clyde" aria-hidden="true" role="img" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24"><path fill="currentColor" d="M19.73 4.87a18.2 18.2 0 0 0-4.6-1.44c-.21.4-.4.8-.58 1.21-1.69-.25-3.4-.25-5.1 0-.18-.41-.37-.82-.59-1.2-1.6.27-3.14.75-4.6 1.43A19.04 19.04 0 0 0 .96 17.7a18.43 18.43 0 0 0 5.63 2.87c.46-.62.86-1.28 1.2-1.98-.65-.25-1.29-.55-1.9-.92.17-.12.32-.24.47-.37 3.58 1.7 7.7 1.7 11.28 0l.46.37c-.6.36-1.25.67-1.9.92.35.7.75 1.35 1.2 1.98 2.03-.63 3.94-1.6 5.64-2.87.47-4.87-.78-9.09-3.3-12.83ZM8.3 15.12c-1.1 0-2-1.02-2-2.27 0-1.24.88-2.26 2-2.26s2.02 1.02 2 2.26c0 1.25-.89 2.27-2 2.27Zm7.4 0c-1.1 0-2-1.02-2-2.27 0-1.24.88-2.26 2-2.26s2.02 1.02 2 2.26c0 1.25-.88 2.27-2 2.27Z"/></svg><span>Zaloguj przez Discord</span></button>
         <div class="login-hint">Pobiera nazwę, awatar, baner, dekorację, tag serwera, styl nazwy, odznaki i połączenia. Token zostaje tylko w tej karcie.</div>
+        <div class="login-user" id="loginUser" hidden>
+          <img class="login-avatar" id="loginAvatar" alt="">
+          <div class="login-who"><b id="loginName"></b><span id="loginHandle"></span></div>
+          <button type="button" class="btn" id="loginRefresh">Odśwież</button>
+          <button type="button" class="btn" id="logoutBtn">Wyloguj</button>
+        </div>
+        <label class="check login-live" id="loginLiveRow" hidden><input type="checkbox" id="loginLive"> Aktywność na żywo (Lanyard)</label>
         <div class="login-status" id="loginStatus" role="status"></div>
+        <button type="button" class="link-btn" id="diagOpen" hidden>Diagnostyka logowania</button>
       </div>
       <div class="todo" id="todo" hidden>
         <div class="todo-head"><span id="todoTitle"></span><button type="button" class="icon-btn" id="todoClose" aria-label="Zamknij">✕</button></div>
@@ -66,6 +75,18 @@
         <label class="f narrow">Emoji<input id="statusEmoji" maxlength="8"></label>
       </div>
       <label class="f">Status własny<input id="statusText" maxlength="128"></label>
+    </details>
+
+    <details data-k="lanyard"><summary>Aktywność (Lanyard)</summary>
+      <div class="sub">Status i aktywność (gry, Spotify) z <a href="https://github.com/Phineas/lanyard" target="_blank" rel="noopener">Lanyard</a>. Konto musi być na serwerze Lanyard (discord.gg/lanyard).</div>
+      <div class="row">
+        <label class="f">ID użytkownika Discord<input id="lanyardId" inputmode="numeric" maxlength="20" placeholder="757189799013515276"></label>
+        <button type="button" class="btn primary" id="lanyardImport">Importuj</button>
+      </div>
+      <label class="check"><input type="checkbox" id="lanyardProfile"> Importuj też awatar, dekorację, styl nazwy i tag</label>
+      <label class="check"><input type="checkbox" id="lanyardLive"> Aktualizuj na żywo</label>
+      <div class="login-status" id="lanyardStatus" role="status"></div>
+      <div class="login"><button type="button" class="btn" id="lanyardClear">Usuń aktywność</button></div>
     </details>
 
     <details open data-k="avatar"><summary>Awatar</summary>

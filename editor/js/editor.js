@@ -12,10 +12,8 @@
   const esc = TPL.esc;
   const STORE_KEY = "dpe-state-v1";
 
-  // ---------------------------------------------------------------- reference data (real Discord CDN assets)
-  // Profile badges: icons are Discord's own badge-icons/{hash}.png (hashes read from live profiles / verified on the CDN).
-  // Array order = the order the profile shows them (premium before account age before HypeSquad house, as on a live profile).
-  // group: only one badge of a group can be on a profile (Nitro tenure tier, boost tier).
+  // ---------------------------------------------------------------- reference data
+  // profile badges in the order a profile shows them; `group` allows one badge per group (tenure / boost tier)
   const BI = h => `https://cdn.discordapp.com/badge-icons/${h}.png`;
   const BADGES = [
     { id: "staff", label: "Pracownik Discorda", src: BI("5e74e9b61934fc1f67c65515d1f7e60d") },
@@ -42,9 +40,8 @@
     { id: "boost-15", group: "boost", name: "15 mies.", label: "Ulepsza serwer od", src: BI("cb3ae83c15e970e8f3d410bc62cb8b99") },
     { id: "boost-18", group: "boost", name: "18 mies.", label: "Ulepsza serwer od", src: BI("7142225d31238f6387d9f09efaa02759") },
     { id: "boost-24", group: "boost", name: "24 mies.", label: "Ulepsza serwer od", src: BI("ec92202290b48d0879b7413d2dde3bab") },
-    // account age (badge type 18), one tier per year. Tier art = the tiers' simple_icon_url from Discord's badge
-    // progress popout (cdn.discordapp.com/assets/content/*.svg); tier 6 is the badge-icons PNG read from a live profile.
-    // Tier names come from Discord's server (English); "account-age" stays the id of tier 6 for older saves.
+    // account age (badge type 18), one tier per year; tier art from the badge progress popout, tier 6 from badge-icons.
+    // "account-age" stays the id of tier 6 for older saves.
     ...[["Seed", "1 rok", "465f6cc202c60d0e250f986fa035ed461e275adddbf875106089527a2c16ef2c"],
       ["Sprout", "2 lata", "2f2f1d83c3abedbbd2346212343e3f45bd215ddd3d97fdf2272f3c3b4ea52dae"],
       ["Sapling", "3 lata", "b9f15d9592f7a4fab4f7295e59bbc9cf45cc4787505eafc17e1586e499d4b64a"],
@@ -84,8 +81,7 @@
     paypal: "PayPal", playstation: "PlayStation Network", reddit: "Reddit", riotgames: "Riot Games", roblox: "Roblox",
     spotify: "Spotify", steam: "Steam", tiktok: "TikTok", twitch: "Twitch", twitter: "X", xbox: "Xbox", youtube: "YouTube",
   };
-  // showcase games for the default profile: popular titles from Discord's public detectable-apps list (data/games.js),
-  // cover/icon straight from Discord's CDN like the board widget loads them
+  // showcase games for the default profile (data/games.js), covers from Discord's CDN
   const BOARD_GAMES = [
     ["1402418491272986635", "Minecraft", "2975c144dc7e00ecf57018a4af98b1eb", "166fbad351ecdd02d11a3b464748f66b"],
     ["700136079562375258", "VALORANT", "9c55c3dbef3b1621d17ee32dc7765dcc", "11f81959f4fdd76ca6c39c59eac256c1"],
@@ -112,7 +108,8 @@
     // Nitro client theme: "" | preset id (DiscordClientThemes.PRESETS) | "custom"
     clientGradient: "", clientCustom: { colors: ["#5348ca", "#a308a7"], angle: 135, mix: 50, base: "darker" },
     displayName: I18N.t("Użytkownik"), username: I18N.t("uzytkownik"), pronouns: "", bio: I18N.t("Cześć! **To jest bio** z *formatowaniem* Discorda.\nhttps://discord.com"),
-    status: "online", statusText: I18N.t("Edytuję profil"), statusEmoji: "✨",
+    status: "online", statusText: I18N.t("Edytuję profil"), statusEmoji: "✨", statusEmojiUrl: "",
+    activities: [], lanyardId: "", lanyardLive: false, lanyardProfile: true, discordId: "", oauthUser: null,
     avatar: "https://cdn.discordapp.com/embed/avatars/0.png",
     decoration: "", decorationUrl: "", animate: true,
     bannerImage: "", bannerColor: "#5865f2", bannerAuto: true,
@@ -171,6 +168,8 @@
       }
     }
     if (!Array.isArray(s.customBadges)) s.customBadges = [];
+    if (!Array.isArray(s.activities)) s.activities = [];
+    if (!["modal", "popout", "sidebar"].includes(s.view)) s.view = "modal";
     if (!s.clientCustom || !Array.isArray(s.clientCustom.colors)) s.clientCustom = structuredClone(DEFAULT_STATE.clientCustom);
     if (!TPL.CLIENT_THEME[s.clientTheme]) s.clientTheme = "darker";
     // defaults saved in the other language (e.g. created while the page was Polish) follow the current language
@@ -221,7 +220,8 @@
     return {
       theme, avatar: state.avatar || "https://cdn.discordapp.com/embed/avatars/0.png", status: state.status,
       username: state.username, displayName: state.displayName || state.username, pronouns: state.pronouns, bio: state.bio,
-      statusText: state.statusText, statusEmoji: state.statusEmoji,
+      statusText: state.statusText, statusEmoji: state.statusEmoji, statusEmojiUrl: state.statusEmojiUrl,
+      activities: state.activities, collection: state.showBoard ? state.board : null,
       decoration: decorationSrc,
       bannerImage: state.bannerImage, bannerColor: state.bannerColor,
       nameStyle: state.nameOn ? { enabled: true, font: state.nameFont, effect: state.nameEffect, colors: state.nameColors } : null,
@@ -233,7 +233,7 @@
       guildContext: state.guildOn ? { name: state.guildName, icon: state.guildIcon, joined: state.guildJoined } : null,
       connections: state.connections.filter(c => CONNECTIONS[c.platform]).map(c => ({ platform: CONNECTIONS[c.platform], name: c.name, icon: `assets/conn/${c.platform}.png` })),
       showNote: state.showNote,
-      rightColumn: state.showBoard ? { tabs: rightTabs(), selected: state.rightTab, board: state.board, wishlist: wishlistItems(), expanded: boardExpanded, owner: state.displayName || state.username } : null,
+      rightColumn: state.showBoard ? { tabs: rightTabs(), selected: state.rightTab, board: state.board, wishlist: wishlistItems(), expanded: boardExpanded, owner: state.displayName || state.username, activities: state.activities } : null,
       effect: eff ? { label: eff.l || eff.n } : null,
     };
   }
@@ -265,7 +265,7 @@
     stage.dataset.bg = state.stageBg;
     preview.dataset.view = state.view;
     const p = props();
-    preview.innerHTML = state.view === "modal" ? TPL.modal(p) : TPL.popout(p);
+    preview.innerHTML = state.view === "modal" ? TPL.modal(p) : state.view === "sidebar" ? TPL.sidebar(p) : TPL.popout(p);
     I18N.apply(preview); // translate before measuring tag widths
     preview.style.zoom = 1; TPL.layoutTags(preview); // measured unscaled, like Discord
     playEffect();
@@ -274,6 +274,8 @@
   }
   let raf = 0;
   const scheduleRender = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(render); };
+  // activity timers / Spotify progress tick every second in place (a re-render would restart the profile effect)
+  setInterval(() => TPL.tickActivities(preview), 1000);
 
   // fit preview into the stage (Discord renders the modal at 962x800 on desktop; we scale the whole thing)
   function fit() {
@@ -313,8 +315,10 @@
 
   // ---------------------------------------------------------------- controls
   const form = $("#controls");
+  const bound = []; // [element, key], refreshed when a presence update arrives
   const bind = (id, key, parse = v => v) => {
     const el = document.getElementById(id); if (!el) return;
+    bound.push([el, key]);
     const isBox = el.type === "checkbox";
     if (isBox) el.checked = !!state[key]; else el.value = state[key] ?? "";
     el.addEventListener(isBox || el.tagName === "SELECT" ? "change" : "input", () => {
@@ -323,6 +327,7 @@
     });
   };
   function onChange(key) {
+    if (key === "statusEmoji") state.statusEmojiUrl = ""; // typed emoji replaces an imported custom emoji
     if (key === "avatar" && state.bannerAuto) autoBannerColor();
     if (key === "nameEffect") { state.nameColors = NAME_DEFAULTS[state.nameEffect].slice(); buildNameColors(); }
     if (key === "bannerColor") { state.bannerAuto = false; $("#bannerAuto").checked = false; }
@@ -362,7 +367,8 @@
   $("#lang").addEventListener("change", e => { save(); I18N.setLang(e.target.value); });
   I18N.protect(() => [state.displayName, state.username, state.pronouns, state.statusText, state.guildName, state.tagText,
     ...state.bio.split("\n"), ...state.board.flatMap(w => w.games.flatMap(g => [g.name, g.comment])),
-    ...state.connections.map(c => c.name), ...(state.customBadges || []).map(b => b.label)]);
+    ...state.connections.map(c => c.name), ...(state.customBadges || []).map(b => b.label),
+    ...(state.activities || []).flatMap(a => [a.name, a.details, a.state, a.largeText, a.smallText, ...String(a.state || "").split("; ")])]);
   I18N.watch();
 
   // custom badges: icon URL + description (for badges this editor doesn't know yet)
@@ -453,8 +459,7 @@
   $("#tagBadgeFile").addEventListener("change", async e => { const f = e.target.files[0]; if (!f) return; state.tagBadgeUrl = await readFile(f); buildTagPicker(); scheduleRender(); });
   buildTagPicker();
 
-  // ---------------------------------------------------------------- board (Tablica) editor
-  // widget types and game tags come from Discord (TPL.WIDGETS / TPL.TAG_GROUPS); each type can be added once
+  // ---------------------------------------------------------------- board editor (each widget type can be added once)
   function tagEditor(wi, gi, tags) {
     return `<details class="tag-edit"><summary>Tagi${tags.length ? ` (${tags.length})` : ""}</summary>${TPL.TAG_GROUPS.map(gr => `<div class="sub">${esc(gr.label)}</div><div class="tag-opts">${gr.radio ? `<label><input type="radio" name="tg${wi}_${gi}_${gr.id}" data-tag="${wi}:${gi}" data-group="${gr.id}" value=""${gr.tags.some(([id]) => tags.includes(id)) ? "" : " checked"}><span>Brak</span></label>` : ""}${gr.tags.map(([id, text]) => `<label><input type="${gr.radio ? "radio" : "checkbox"}"${gr.radio ? ` name="tg${wi}_${gi}_${gr.id}"` : ""} data-tag="${wi}:${gi}" data-group="${gr.id}" value="${id}"${tags.includes(id) ? " checked" : ""}><span>${esc(text)}</span></label>`).join("")}</div>`).join("")}</details>`;
   }
@@ -473,10 +478,8 @@
     $("#addWidget").disabled = used.size >= Object.keys(TPL.WIDGETS).length;
   }
 
-  // ---- game search: a port of Discord's own game autocomplete (modules 929396 / 243264 / 518805 hook J)
-  //   GET /api/v9/games/autocomplete?q=&filter_group= (public, CORS reflects any origin), 10 results per query.
-  //   Query = C7(input); first query fires at once, later ones after min(200, max(0, 500 - msSinceLast)) ms;
-  //   previous results stay on screen until the new ones arrive; results cached per "filterGroup:query" for 1h.
+  // game search, a port of Discord's autocomplete (modules 929396 / 243264 / 518805): first query at once, later ones
+  // after min(200, max(0, 500 - msSinceLast)) ms; old results stay until new ones arrive; cached per filterGroup:query for 1h
   const GAME_FILTER_GROUP = "default";
   const EXCLUDED_GAMES = new Set(["484425151631589378","1124351896166076496","1124351975702679583","1124353289857810612","1124353460880556183","1124353599590379552","1124354036020297778","1124354174310699169","1124354219374297238","1124354724301393940","1124355292591829002","1124355334593593364","1124355447323906128","1124355979383943238","1124356108509786252","1124356199043846164","1124357045823488140","1124357133526384761","1124357256008450188","1124357277042888804","1124357563014725652","1124357621219086427","1124357688621551638","1124358061314818138","1124358311232426086","1124358369315139704","1124358585397293186","1124358634739093554","1124358645010935888","1124358853446873148","1124359047932555324","1124359276488573050","1124359293873963008","1124359312932884551","1124359434689335407","1124359758556708915","1124360177634791564","1124360363962552450","1124360393519804557","1124360545580093551","1124360662131425361","1124360678858309652","1129504691517136927","1129504937424986152","1129505486010589265","1130001171172561006","1131042996108927056","1132690430694264872","1138683327470108773","1185733153193725952","1201723489271431208","1202901407431266324","1216022702519746742","1222062501890625598","1251038428578189345","1262015762298830888","1264748775877120030","1294962893057429605","1297635514555306004","1328800843922804786","1340125468736618546","1345440503465906216","1366277825207861270","1370943538572824626","1373812493151113266","1381135699486445642","1384291534962430072","1428188279433597048","1429242833394729142","1441988763529117706","1445221962757701702","1445976787174686730","1447467809293733930","1447664345839571158","1455772568979116103","1458671686131122269","1459562537145077832"]); // module 926675 Z
   const C7 = e => { if (e == null) return null; const t = e.trim().toLowerCase().replaceAll("_", " ").slice(0, 100); return t.length > 0 ? t : null; };
@@ -497,9 +500,8 @@
       acCache.set(k, { at: Date.now(), results: (body ?? []).map(e => ({ id: String(e.id), name: e.name, icon: e.icon, platformAvailability: e.platform_availability })) });
     } catch (e) { /* offline: keep previous results */ } finally { acFetching.delete(k); }
   }
-  // covers: Discord's board shows getGame(id).getCoverURL(300) (needs login) and falls back to
-  // getApplicationIconURL({id, icon: coverImageHash, size: 300, keepAspectRatio: true}); coverImageHash comes from the
-  // public detectable list (data/games.js). Games without one fall back to their icon (module 744700: hash -> app-icons, url -> as is).
+  // covers: Discord falls back from getCoverURL(300) (needs login) to the app icon URL built from coverImageHash
+  // (data/games.js), then to the plain icon (module 744700)
   const appAsset = (id, hash) => `https://cdn.discordapp.com/app-icons/${id}/${hash}.png?size=300&keep_aspect_ratio=true`;
   const iconUrl = (id, icon) => !icon || !icon.value ? "" : icon.type === "hash" ? `https://cdn.discordapp.com/app-icons/${id}/${icon.value}.png?size=64` : icon.type === "url" ? icon.value : "";
   // module 282435 sx: the games Discord's picker lists before you type (most popular first)
@@ -687,8 +689,7 @@
   $("#nameColors").addEventListener("input", e => { const i = +e.target.dataset.i; state.nameColors[i] = e.target.value; scheduleRender(); });
   buildNameColors();
 
-  // badges
-  // tiered badges (Nitro tenure, boost) are a radio group: a profile shows one tier; the rest are toggles
+  // badges: tiered ones (Nitro tenure, boost) are radio groups, the rest are toggles
   const GROUP_LABEL = { nitro: "Nitro (staż)", boost: "Boost serwera (staż)", age: "Wiek konta" };
   function buildBadges() {
     const chip = b => `<label class="chip" title="${esc(b.name ? `${GROUP_LABEL[b.group]}: ${b.name}` : b.label)}"><input type="${b.group ? "radio" : "checkbox"}"${b.group ? ` name="badge-${b.group}"` : ""} value="${b.id}"${state.badges.includes(b.id) ? " checked" : ""}><img src="${esc(b.src)}" alt="${esc(b.name || b.label)}"></label>`;
@@ -752,13 +753,10 @@
   });
   $("#resetBtn").addEventListener("click", () => { if (confirm(I18N.t("Przywrócić ustawienia domyślne?"))) { localStorage.removeItem(STORE_KEY); location.reload(); } });
 
-  // ---------------------------------------------------------------- "Zaloguj przez Discord" (OAuth2 implicit grant, no backend)
-  // Scopes identify + connections give: names, avatar, banner/accent, avatar decoration, server tag, public badges, Nitro,
-  // display name style, connections. Bio, pronouns, theme, effect, widgets and wishlist are not exposed to OAuth apps.
-  // The token is only kept in memory for the two requests below and is never stored.
+  // ---------------------------------------------------------------- Discord login (OAuth2 implicit grant, no backend)
+  // identify + connections; bio, pronouns, theme, effect and widgets aren't exposed to OAuth apps. The token is never stored.
   const OAUTH_CLIENT_ID = "1573407593387262132";
-  // must match a redirect registered in the Developer Portal (OAuth2 → Redirects), e.g. https://dc.elimssmile.dev/
-  // and http://localhost:5173/editor/ — derived from wherever the editor is served
+  // must match a redirect registered in the Developer Portal (https://dc.elimssmile.dev/, http://localhost:5173/editor/)
   const OAUTH_REDIRECT = location.origin + location.pathname.replace(/[^/]*$/, "");
   const OAUTH_SCOPES = "identify connections";
   const CDN = "https://cdn.discordapp.com";
@@ -773,31 +771,49 @@
   const plDate = I18N.fmtDate;
   const TODO = [["basic", "O mnie, zaimki i status"], ["badges", "Odznaki (staż Nitro, boost, inne)"], ["theme", "Motyw profilu"], ["effect", "Efekt profilu"], ["board", "Tablica"], ["wishlist", "Lista życzeń"]];
 
-  $("#loginBtn").addEventListener("click", () => {
+  function login() {
     if (location.protocol === "file:") { $("#loginStatus").textContent = "Logowanie działa tylko z serwera http(s), nie z pliku."; return; }
     const nonce = crypto.randomUUID();
     sessionStorage.setItem("dpe-oauth-state", nonce);
     const q = new URLSearchParams({ client_id: OAUTH_CLIENT_ID, response_type: "token", redirect_uri: OAUTH_REDIRECT, scope: OAUTH_SCOPES, state: nonce, prompt: "none" });
     location.href = "https://discord.com/oauth2/authorize?" + q;
+  }
+  $("#loginBtn").addEventListener("click", login);
+  $("#loginRefresh").addEventListener("click", login);
+  // "logged in" = a profile imported through OAuth; the token itself is never kept
+  function renderLogin() {
+    const u = state.oauthUser;
+    $("#loginBtn").hidden = !!u; $(".login-hint").hidden = !!u;
+    $("#loginUser").hidden = !u; $("#loginLiveRow").hidden = !u;
+    $("#diagOpen").hidden = !u || !sessionStorage.getItem("dpe-diag");
+    if (!u) return;
+    $("#loginAvatar").src = u.avatar; $("#loginName").textContent = u.name; $("#loginHandle").textContent = u.username;
+  }
+  $("#logoutBtn").addEventListener("click", () => {
+    state.oauthUser = null; stopLive(); sessionStorage.removeItem("dpe-diag"); $("#diag").hidden = true;
+    $("#loginStatus").textContent = ""; renderLogin(); save();
   });
 
-  function applyDiscordUser(u, conns) {
-    const ext = h => h && h.startsWith("a_") ? "gif" : "png";
+  const imgExt = h => h && h.startsWith("a_") ? "gif" : "png";
+  // fields shared by the OAuth user and Lanyard's discord_user: names, avatar, decoration, server tag, name style, flag badges
+  function applyIdentity(u, { keepBadges = false } = {}) {
+    state.discordId = u.id;
+    if (!state.lanyardId) state.lanyardId = u.id;
     state.username = u.username;
-    state.displayName = u.global_name || u.username;
-    state.avatar = u.avatar ? `${CDN}/avatars/${u.id}/${u.avatar}.${ext(u.avatar)}?size=512` : `${CDN}/embed/avatars/${Number((BigInt(u.id) >> 22n) % 6n)}.png`;
-    state.bannerImage = u.banner ? `${CDN}/banners/${u.id}/${u.banner}.${ext(u.banner)}?size=600` : "";
-    if (u.accent_color != null) { state.bannerColor = hex(u.accent_color); state.bannerAuto = false; } else state.bannerAuto = true;
+    state.displayName = u.global_name || u.display_name || u.username;
+    state.avatar = u.avatar ? `${CDN}/avatars/${u.id}/${u.avatar}.${imgExt(u.avatar)}?size=512` : `${CDN}/embed/avatars/${Number((BigInt(u.id) >> 22n) % 6n)}.png`;
     const deco = u.avatar_decoration_data;
     const d = deco && CAT.decorations.find(x => x.s === String(deco.sku_id) || x.a === deco.asset);
     state.decoration = d ? d.s : "";
     state.decorationUrl = deco && !d ? `${CDN}/avatar-decoration-presets/${deco.asset}.png?size=240&passthrough=true` : "";
     const pg = u.primary_guild;
-    state.tagOn = !!(pg && pg.identity_enabled && pg.tag);
+    state.tagOn = !!(pg && pg.identity_enabled !== false && pg.tag);
     if (state.tagOn) { state.tagText = pg.tag; state.tagBadgeUrl = pg.badge ? `${CDN}/clan-badges/${pg.identity_guild_id}/${pg.badge}.png?size=16` : ""; }
     const flags = Number(u.public_flags || 0);
     const got = new Set(FLAG_BADGES.filter(([bit]) => flags & (1 << bit)).map(([, id]) => id));
     if (u.premium_type > 0) got.add("nitro"); // tenure tier isn't in the API: pick it in "Odznaki"
+    // Lanyard has no premium_type / boost / quest info: keep those picked by hand; public_flags decide the flag badges
+    if (keepBadges) { const flagIds = new Set(FLAG_BADGES.map(([, id]) => id)); for (const id of state.badges || []) if (!flagIds.has(id)) got.add(id); }
     state.badges = BADGES.filter(b => got.has(b.id)).map(b => b.id);
     const dns = u.display_name_styles;
     if (dns && (dns.font_id || dns.effect_id)) {
@@ -805,6 +821,13 @@
       state.nameColors = (dns.colors || []).length ? dns.colors.map(hex) : NAME_DEFAULTS[state.nameEffect].slice();
     } else state.nameOn = false;
     state.memberSince = plDate(snowflakeDate(u.id));
+  }
+  function applyDiscordUser(u, conns) {
+    applyIdentity(u);
+    state.oauthUser = { id: u.id, name: state.displayName, username: u.username, avatar: state.avatar };
+    state.lanyardId = u.id; state.lanyardLive = true; // turns itself off if the account isn't in the Lanyard server
+    state.bannerImage = u.banner ? `${CDN}/banners/${u.id}/${u.banner}.${imgExt(u.banner)}?size=600` : "";
+    if (u.accent_color != null) { state.bannerColor = hex(u.accent_color); state.bannerAuto = false; } else state.bannerAuto = true;
     state.guildOn = false; // server join date isn't available to OAuth apps
     if (Array.isArray(conns)) state.connections = conns.filter(c => c.visibility === 1 && CONNECTIONS[c.type]).map(c => ({ platform: c.type, name: c.name }));
     // placeholder texts of the default profile are not the user's: clear them so the preview only shows real data
@@ -903,20 +926,142 @@
   function showDiag() {
     let d; try { d = JSON.parse(sessionStorage.getItem("dpe-diag") || "null"); } catch (e) { d = null; }
     if (!d) return;
-    const rows = diagRows(d);
+    const rows = diagRows(d).map(([k, ok, v]) => [I18N.t(k), ok, I18N.t(v)]);
     $("#diagRows").innerHTML = rows.map(([k, ok, v]) => `<div class="diag-row"><span class="diag-k">${esc(k)}</span><b class="${ok ? "ok" : "no"}">${ok}</b><span class="diag-v">${esc(v)}</span></div>`).join("");
     const raw = JSON.stringify({ user: d.user, connections: d.conns }, null, 2);
     $("#diagRaw").textContent = raw;
     $("#diag").hidden = false;
     $("#diagCopy").onclick = async () => {
-      const text = `Diagnostyka logowania Discord (${d.at})\n` + rows.map(([k, ok, v]) => `${ok ? "true " : "false"} | ${k} | ${v}`).join("\n") + "\n\nSurowa odpowiedź:\n" + raw;
+      const text = `${I18N.t("Diagnostyka logowania")} (${d.at})\n` + rows.map(([k, ok, v]) => `${ok ? "true " : "false"} | ${k} | ${v}`).join("\n") + `\n\n${I18N.t("Surowa odpowiedź API")}:\n` + raw;
       try { await navigator.clipboard.writeText(text); $("#diagCopied").textContent = "Skopiowano"; }
       catch (e) { $("#diagRaw").textContent = text; $("#diagCopied").textContent = "Zaznacz tekst poniżej i skopiuj"; }
     };
   }
-  $("#diagClose").addEventListener("click", () => { $("#diag").hidden = true; sessionStorage.removeItem("dpe-diag"); });
-  showDiag();
+  $("#diagClose").addEventListener("click", () => { $("#diag").hidden = true; });
+  $("#diagOpen").addEventListener("click", () => { if ($("#diag").hidden) showDiag(); else $("#diag").hidden = true; });
   finishLogin();
+
+  // ---------------------------------------------------------------- Lanyard: public presence of users who joined its Discord server, no token
+  const LANYARD_REST = "https://api.lanyard.rest/v1/users/", LANYARD_WS = "wss://api.lanyard.rest/socket";
+  const validId = id => /^\d{17,20}$/.test(id);
+  const lanyardSay = msg => { $("#lanyardStatus").textContent = msg; if (state.oauthUser) $("#loginStatus").textContent = msg; };
+  // activity asset keys: "mp:" media proxy, "spotify:" album art, "youtube:"/"twitch:" previews, else the app's own asset id
+  function assetUrl(appId, key) {
+    if (!key) return "";
+    if (key.startsWith("mp:")) return "https://media.discordapp.net/" + key.slice(3);
+    if (key.startsWith("spotify:")) return "https://i.scdn.co/image/" + key.slice(8);
+    if (key.startsWith("youtube:")) return `https://i.ytimg.com/vi/${key.slice(8)}/hqdefault_live.jpg`;
+    if (key.startsWith("twitch:")) return `https://static-cdn.jtvnw.net/previews-ttv/live_user_${key.slice(7)}-162x90.jpg`;
+    return appId ? `${CDN}/app-assets/${appId}/${key}.png` : "";
+  }
+  // public app info: icon and store SKUs (Steam button)
+  const appCache = new Map();
+  const appInfo = id => {
+    if (!appCache.has(id)) appCache.set(id, fetch(`https://discord.com/api/v9/applications/${id}/rpc`).then(r => r.ok ? r.json() : null, () => null));
+    return appCache.get(id);
+  };
+  async function lanyardActivity(a) {
+    const appId = a.application_id ? String(a.application_id) : "";
+    const app = appId ? await appInfo(appId) : null;
+    const as = a.assets || {}, ts = a.timestamps || {};
+    return {
+      type: a.type, name: a.name || "", details: a.details || "", state: a.state || "",
+      large: assetUrl(appId, as.large_image), largeText: as.large_text || "",
+      small: assetUrl(appId, as.small_image), smallText: as.small_text || "",
+      start: Number(ts.start) || 0, end: Number(ts.end) || 0, created: Number(a.created_at) || 0,
+      appId, appIcon: app && app.icon ? `${CDN}/app-icons/${appId}/${app.icon}.png?size=160&keep_aspect_ratio=false` : "",
+      spotify: a.type === 2 && (a.id === "spotify:1" || a.name === "Spotify"),
+      steam: !!(app && (app.third_party_skus || []).some(s => s.distributor === "steam")),
+    };
+  }
+  let presenceSeq = 0;
+  // profile fields only on a manual import; live updates touch status and activities
+  async function applyPresence(d, withProfile) {
+    const seq = ++presenceSeq;
+    const acts = d.activities || [];
+    const activities = await Promise.all(acts.filter(a => a.type !== 4).map(lanyardActivity));
+    if (seq !== presenceSeq) return; // a newer update arrived while app info was loading
+    state.status = acts.some(a => a.type === 1) ? "streaming" : ["online", "idle", "dnd"].includes(d.discord_status) ? d.discord_status : "offline";
+    const cs = acts.find(a => a.type === 4), em = cs && cs.emoji;
+    state.statusText = (cs && cs.state) || "";
+    state.statusEmoji = em ? em.name || "" : "";
+    state.statusEmojiUrl = em && em.id ? `${CDN}/emojis/${em.id}.${em.animated ? "gif" : "webp"}?size=48` : "";
+    state.activities = activities;
+    if (withProfile && d.discord_user) applyIdentity(d.discord_user, { keepBadges: true });
+    for (const [el, key] of bound) if (["status", "statusText", "statusEmoji"].includes(key) && document.activeElement !== el) el.value = state[key] ?? "";
+    scheduleRender();
+  }
+  // REST first: tells "not in the Lanyard server" apart from network errors
+  async function lanyardImport(withProfile) {
+    const id = state.lanyardId.trim();
+    if (!validId(id)) { lanyardSay("Podaj ID użytkownika (17-20 cyfr)."); return false; }
+    lanyardSay("Pobieram z Lanyard…");
+    let j;
+    try {
+      const r = await fetch(LANYARD_REST + id);
+      j = await r.json().catch(() => null);
+      if (!r.ok || !j || !j.success) {
+        if (j && j.error && j.error.code === "user_not_monitored") lanyardSay("Tego konta nie ma na serwerze Lanyard. Dołącz do discord.gg/lanyard i spróbuj ponownie.");
+        else lanyardSay(`Nie udało się pobrać z Lanyard (${(j && j.error && j.error.message) || "HTTP " + r.status}).`);
+        return false;
+      }
+    } catch (e) { lanyardSay(`Nie udało się połączyć z Lanyard (${e.message}).`); return false; }
+    await applyPresence(j.data, withProfile);
+    if (withProfile) { save(); sessionStorage.setItem("dpe-lanyard", "1"); location.reload(); return true; } // rebuild every control from the imported profile
+    lanyardSay(state.lanyardLive ? "Na żywo: połączono." : "Zaimportowano aktywność.");
+    return true;
+  }
+  // op 1 hello -> op 2 subscribe + op 3 heartbeat; op 0 INIT_STATE / PRESENCE_UPDATE
+  let ws = null, heartbeat = 0, retryTimer = 0, retries = 0;
+  function lanyardClose() {
+    clearInterval(heartbeat); clearTimeout(retryTimer);
+    const s = ws; ws = null; if (s) s.close();
+  }
+  function lanyardOpen() {
+    lanyardClose();
+    const id = state.lanyardId.trim(); if (!validId(id)) return;
+    const s = ws = new WebSocket(LANYARD_WS);
+    s.addEventListener("message", e => {
+      let m; try { m = JSON.parse(e.data); } catch (err) { return; }
+      if (m.op === 1) {
+        s.send(JSON.stringify({ op: 2, d: { subscribe_to_id: id } }));
+        clearInterval(heartbeat);
+        heartbeat = setInterval(() => { if (s.readyState === 1) s.send(JSON.stringify({ op: 3 })); }, m.d.heartbeat_interval);
+      } else if (m.op === 0 && (m.t === "INIT_STATE" || m.t === "PRESENCE_UPDATE")) {
+        if (!m.d || !m.d.discord_user) { lanyardSay("Tego konta nie ma na serwerze Lanyard. Dołącz do discord.gg/lanyard i spróbuj ponownie."); stopLive(); return; }
+        retries = 0; lanyardSay("Na żywo: połączono.");
+        applyPresence(m.d, false);
+      }
+    });
+    s.addEventListener("close", e => {
+      if (ws !== s) return; // closed on purpose
+      clearInterval(heartbeat); ws = null;
+      if (!state.lanyardLive || e.code === 4005 || e.code === 4006) { lanyardSay("Rozłączono z Lanyard."); return; } // 4005/4006: payload refused, retrying won't help
+      lanyardSay("Rozłączono z Lanyard, ponawiam…");
+      retryTimer = setTimeout(lanyardOpen, Math.min(30000, 1000 * 2 ** retries++));
+    });
+  }
+  const liveBoxes = [$("#lanyardLive"), $("#loginLive")];
+  const syncLive = () => liveBoxes.forEach(b => { b.checked = state.lanyardLive; });
+  function stopLive() { state.lanyardLive = false; syncLive(); lanyardClose(); save(); }
+  async function startLive() { if (await lanyardImport(false)) lanyardOpen(); else stopLive(); }
+
+  ["lanyardId", "lanyardProfile"].forEach(k => bind(k, k));
+  $("#lanyardId").addEventListener("change", () => { if (state.lanyardLive) startLive(); });
+  syncLive();
+  liveBoxes.forEach(b => b.addEventListener("change", () => {
+    state.lanyardLive = b.checked; syncLive(); save();
+    if (state.lanyardLive) startLive(); else { lanyardClose(); lanyardSay("Rozłączono z Lanyard."); }
+  }));
+  $("#lanyardImport").addEventListener("click", async () => {
+    const ok = await lanyardImport(state.lanyardProfile);
+    if (ok && state.lanyardLive) lanyardOpen();
+  });
+  $("#lanyardClear").addEventListener("click", () => {
+    stopLive(); state.activities = []; state.statusEmojiUrl = ""; lanyardSay("Aktywność usunięta."); scheduleRender();
+  });
+  if (sessionStorage.getItem("dpe-lanyard")) { sessionStorage.removeItem("dpe-lanyard"); lanyardSay("Zaimportowano profil i aktywność."); }
+  if (state.lanyardLive && validId(state.lanyardId)) lanyardOpen(); // INIT_STATE refreshes the presence saved last time
 
   // collapsible sections remember state per viewer
   form.querySelectorAll("details[data-k]").forEach(d => {
@@ -926,6 +1071,7 @@
 
   syncDisabled();
   if (state.bannerAuto && !state.bannerImage) autoBannerColor();
+  renderLogin();
   render();
   void drawDecos;
 })();

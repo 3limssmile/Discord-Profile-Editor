@@ -1,7 +1,5 @@
-/* Colour picker for every <input type="color"> in the editor, so it looks the same in every browser (Firefox opens the
-   OS dialog, which has no hex field). Layout follows Discord's custom colour picker (module 374190 "customColorPicker",
-   react-color saturation + hue, then a "#" hex input with an eyedropper where the browser supports it).
-   The native input stays the value holder: picking sets .value and dispatches input/change like the native picker. */
+/* Discord's custom colour picker (module 374190) for every <input type="color">: Firefox's OS dialog has no hex field.
+   The native input keeps the value: picking sets .value and dispatches input/change like the native picker. */
 (function () {
   "use strict";
   const t = s => (window.I18N ? I18N.t(s) : s);

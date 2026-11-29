@@ -1,9 +1,5 @@
-/*
- * Server tag (guild tag) badge artwork: Discord webpack module 803484 (chunk c1388171f0d152c6.js), verbatim.
- * Exports A7({badge, primaryTintColor, secondaryTintColor, width, height}) -> React <svg>.
- * Enum/presets below are module 743981 (bl = badge ids, C9 = colour count, Ub = preset colour pairs).
- * A minimal JSX runtime renders the React elements to SVG markup; chroma-js is the same library Discord bundles (310784).
- */
+/* Server tag badge artwork, Discord module 803484 verbatim (A7 -> React <svg>, rendered to markup by a minimal JSX runtime).
+   Enums and presets: module 743981 (bl = badge ids, C9 = colour count, Ub = preset colour pairs). */
 (function (global) {
   "use strict";
   const BADGES = ["SWORD", "WATER_DROP", "SKULL", "TOADSTOOL", "MOON", "LIGHTNING", "LEAF", "HEART", "FIRE", "COMPASS", "CROSSHAIRS", "FLOWER", "FORCE", "GEM", "LAVA", "PSYCHIC", "SMOKE", "SNOW", "SOUND", "SUN", "WIND", "BUNNY", "DOG", "FROG", "GOAT", "CAT", "DIAMOND", "CROWN", "TROPHY", "MONEY_BAG", "DOLLAR_SIGN", "CLOVER", "BLOSSOM", "POTTED_PLANT", "MAPLE", "WILTED_FLOWER", "BUTTERFLY", "SNAIL", "CATERPILLAR", "SPIDER", "BEE"];

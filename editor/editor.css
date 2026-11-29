@@ -1,6 +1,4 @@
-/* Editor chrome only. Built on Discord's own design tokens from discord.css (control-*, input-*, switch-*, radius-*,
-   background-gradient-* for Nitro colour themes) so it follows the client theme like Discord's settings do.
-   The preview itself is 100% Discord CSS. */
+/* Editor chrome on Discord's design tokens; the preview itself is 100% Discord CSS. */
 html, body { height: 100%; margin: 0; }
 body { background: var(--background-gradient-lowest, var(--background-base-lowest)); color: var(--text-default); font-family: var(--font-primary); overflow: hidden; }
 
@@ -21,6 +19,15 @@ body { background: var(--background-gradient-lowest, var(--background-base-lowes
 .login-hint { margin-top: 8px; font-size: 12px; line-height: 16px; color: var(--text-muted); }
 .login-status { margin-top: 6px; font-size: 12px; line-height: 16px; color: var(--text-default); }
 .login-status:empty { display: none; }
+.login-user { display: flex; align-items: center; gap: 8px; }
+.login-avatar { width: 40px; height: 40px; border-radius: 50%; flex: 0 0 auto; }
+.login-who { display: flex; flex-direction: column; flex: 1; min-width: 0; font-size: 14px; line-height: 18px; color: var(--text-strong); }
+.login-who b, .login-who span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.login-who span { font-size: 12px; line-height: 16px; color: var(--text-muted); }
+.login-user .btn { height: 32px; padding: 0 10px; font-size: 13px; flex: 0 0 auto; }
+.login-card .login-live { margin: 12px 0 0; font-size: 13px; }
+.link-btn { background: none; border: 0; padding: 0; margin-top: 8px; font: inherit; font-size: 12px; color: var(--text-link); cursor: pointer; }
+.link-btn:hover { text-decoration: underline; }
 .login { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
 .login .sub { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -93,8 +100,7 @@ body { background: var(--background-gradient-lowest, var(--background-base-lowes
 .check input:focus-visible { outline: 2px solid var(--focus-primary, var(--text-link)); outline-offset: 2px; }
 .check > :not(input) { flex: 1; }
 
-/* file fields: the native input is hidden (its button/text come from the browser's locale and get cut off in Firefox);
-   the label opens it, .file-pick is a Discord secondary button */
+/* native file input hidden: its browser-locale button text gets cut off in Firefox */
 .file { display: block; position: relative; font-size: 14px; font-weight: 500; color: var(--text-default); margin-bottom: 12px; cursor: pointer; }
 .file input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
 .file .file-pick { display: flex; width: fit-content; margin-top: 6px; }
@@ -122,11 +128,10 @@ body { background: var(--background-gradient-lowest, var(--background-base-lowes
 .icon-btn:hover { color: var(--interactive-hover, var(--text-strong)); background: var(--background-mod-subtle, transparent); }
 
 .seg { display: flex; background: var(--background-base-lowest); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 3px; }
-/* position: relative keeps the hidden radio inside its label; otherwise it is placed against the page and
-   focusing it (click in Firefox) scrolls the whole window away from the editor */
-.seg label { flex: 1; position: relative; }
+/* without position: relative, focusing the hidden radio scrolls the window in Firefox */
+.seg label { flex: 1 1 auto; position: relative; }
 .seg input { position: absolute; opacity: 0; pointer-events: none; }
-.seg span { display: block; text-align: center; padding: 6px 4px; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 500; color: var(--text-muted); }
+.seg span { display: block; text-align: center; white-space: nowrap; padding: 6px; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 500; color: var(--text-muted); }
 .seg input:checked + span { background: var(--background-mod-strong, #4e5058); color: var(--text-strong); }
 .seg input:focus-visible + span { outline: 2px solid var(--text-link); }
 
@@ -258,13 +263,14 @@ body { background: var(--background-gradient-lowest, var(--background-base-lowes
 .preview { position: relative; }
 .zoom-label { position: absolute; right: 12px; bottom: 10px; font-size: 12px; color: var(--text-muted); }
 
-/* Discord sizes the v2 modal from the window (vw/vh media queries). The preview pane is narrower than the
-   window, so pin the values Discord uses on a desktop window (>=1169x896) and scale with zoom instead. */
+/* Discord sizes the modal from the window (vw/vh): pin its desktop values and scale with zoom instead */
 .preview .root_ZhNJfE {
   --custom-modal-v2-width: 962px; --custom-modal-v2-max-width: none; --custom-modal-v2-height: 800px;
   --custom-modal-v2-profile-width: 400px; --custom-modal-v2-editing-panel-width: calc(var(--custom-modal-v2-editing-panel-inner-width) + 2px);
   margin-block: 0; width: var(--custom-modal-v2-width);
 }
+/* the sidebar is as tall as the chat column: pinned to the 1920x1080 value */
+.preview .user-profile-sidebar-redesign { box-sizing: border-box; width: 304px; height: 982px; }
 
 @media (max-width: 760px) {
   body { overflow: auto; }

@@ -1,8 +1,5 @@
-/*
- * Ports of Discord client functions (web.bb7e22d7f6985781.js, 2026-11-19 build), kept as close to the
- * original as possible. Module ids are noted so they can be re-checked against a newer build.
- * Requires chroma-js (Discord bundles it as module 310784).
- */
+/* Ports of Discord client functions (web.bb7e22d7f6985781.js, 2026-11-19 build); module ids are noted so they can be
+   re-checked against a newer build. Needs chroma-js (Discord's module 310784). */
 (function (global) {
   "use strict";
   const chroma = global.chroma;

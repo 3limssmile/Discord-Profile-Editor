@@ -1,6 +1,5 @@
-/* UI language (pl / en). The editor is written in Polish; this layer translates the rendered DOM (text nodes and
-   aria-label / placeholder / title / alt attributes) by exact match, so user content is left alone.
-   Strings of Discord's own profile UI use Discord's en-US translations (same intl keys as the Polish client). */
+/* UI language (pl / en): the editor is written in Polish and the rendered DOM is translated by exact match, so user
+   content stays untouched. Discord's own strings use its en-US translations. */
 (function (global) {
   "use strict";
   const LANGS = { pl: "Polski", en: "English" };
@@ -29,6 +28,10 @@
     "Przeglądaj sklep i polub przedmioty, które Ci się podobają, aby dodać je tutaj.": "Browse the Shop and heart the items you love to add them here.",
     "Dostępny": "Online", "Zaraz wracam": "Idle", "Nie przeszkadzać": "Do Not Disturb", "Niedostępny": "Offline", "Niewidoczny": "Invisible", "Na żywo": "Streaming",
     "Subskrybent od": "Subscriber since", "Ulepsza serwer od": "Server boosting since", "Wiek konta": "Account Age",
+    // activity cards / DM sidebar (Discord's en-US strings)
+    "Obecna aktywność": "Current activity", "Gra": "Playing", "Słucha Spotify": "Listening to Spotify", "Zobacz całą aktywność": "View All Activity",
+    "Połącz z Spotify": "Connect Spotify", "Słuchaj razem": "Listen Along", "Postęp odtwarzania": "Playback progress",
+    "Pobierz na Steam": "Get on Steam", "Widgety": "Widgets", "Kolekcja gier": "Game Collection",
     // ---- badges (Discord's English badge descriptions)
     "Pracownik Discorda": "Discord Staff", "Właściciel serwera partnerskiego": "Partnered Server Owner",
     "Absolwent programów dla moderatorów": "Moderator Programs Alumni", "Wydarzenia HypeSquad": "HypeSquad Events",
@@ -54,12 +57,29 @@
     "Niebieskofioletowy zmierzch": "Blurple Twilight",
     "Kąt gradientu": "Gradient angle", "Intensywność koloru": "Color intensity", "Tryb": "Mode",
     // ---- editor panel
-    "Edytor profilu": "Profile Editor", "Widok": "View", "Pełny profil": "Full profile", "Wyskakujące okno": "Popout", "Język": "Language",
+    "Edytor profilu": "Profile Editor", "Widok": "View", "Pełny profil": "Full profile", "Wyskakujące okno": "Popout", "Panel boczny": "Sidebar", "Język": "Language",
+    "Aktywność (Lanyard)": "Activity (Lanyard)", "ID użytkownika Discord": "Discord user ID", "Importuj": "Import",
+    "Status i aktywność (gry, Spotify) z": "Status and activity (games, Spotify) from",
+    ". Konto musi być na serwerze Lanyard (discord.gg/lanyard).": ". The account has to be in the Lanyard server (discord.gg/lanyard).",
+    "Importuj też awatar, dekorację, styl nazwy i tag": "Also import avatar, decoration, name style and tag", "Aktualizuj na żywo": "Live updates",
+    "Odśwież": "Refresh", "Wyloguj": "Log out", "Aktywność na żywo (Lanyard)": "Live activity (Lanyard)",
+    "global_name (wyświetlana nazwa)": "global_name (display name)", "avatar animowany (a_)": "animated avatar (a_)",
+    "dekoracja jest w katalogu edytora": "decoration is in the editor's catalog", "brak w katalogu → link do assetu": "not in the catalog → asset link",
+    "clan (stara nazwa tagu)": "clan (old name of the tag)", "display_name_styles: czcionka znana": "display_name_styles: known font",
+    "display_name_styles: efekt znany": "display_name_styles: known effect", "display_name_styles: kolory": "display_name_styles: colors",
+    "połączenia: wszystkie": "connections: all", "połączenia: publiczne (visibility 1)": "connections: public (visibility 1)",
+    "połączenia: wszystkie typy obsługiwane": "connections: all types supported", "bio/motyw/widżety (users/{id}/profile)": "bio/theme/widgets (users/{id}/profile)",
+    "inne pola w odpowiedzi": "other fields in the response", "(brak pola)": "(no field)",
+    "Usuń aktywność": "Clear activity", "Aktywność usunięta.": "Activity cleared.", "Podaj ID użytkownika (17-20 cyfr).": "Enter a user ID (17-20 digits).",
+    "Pobieram z Lanyard…": "Fetching from Lanyard…", "Na żywo: połączono.": "Live: connected.", "Zaimportowano aktywność.": "Activity imported.",
+    "Zaimportowano profil i aktywność.": "Profile and activity imported.", "Rozłączono z Lanyard.": "Disconnected from Lanyard.",
+    "Rozłączono z Lanyard, ponawiam…": "Disconnected from Lanyard, retrying…",
+    "Tego konta nie ma na serwerze Lanyard. Dołącz do discord.gg/lanyard i spróbuj ponownie.": "This account isn't in the Lanyard server. Join discord.gg/lanyard and try again.",
     "Zaloguj przez Discord": "Log in with Discord",
     "Pobiera nazwę, awatar, baner, dekorację, tag serwera, styl nazwy, odznaki i połączenia. Token zostaje tylko w tej karcie.":
       "Imports your name, avatar, banner, decoration, server tag, name style, badges and connections. The token stays in this tab only.",
-    "Nieoficjalne narzędzie fanowskie, niezwiązane z Discord Inc. Tylko podgląd – niczego nie zmienia na koncie.":
-      "Unofficial fan-made tool, not affiliated with Discord Inc. Preview only – it changes nothing on your account.",
+    "Nieoficjalne narzędzie fanowskie, niezwiązane z Discord Inc. Tylko podgląd, niczego nie zmienia na koncie.":
+      "Unofficial fan-made tool, not affiliated with Discord Inc. Preview only, it changes nothing on your account.",
     "Tego Discord nie udostępnia przez logowanie. Uzupełnij ręcznie:": "Discord doesn't share these through login. Fill them in yourself:",
     "Diagnostyka logowania": "Login diagnostics", "Co dokładnie zwrócił Discord (true = pole jest i ma wartość):": "What Discord returned (true = field present and set):",
     "Kopiuj wyniki": "Copy results", "Surowa odpowiedź API": "Raw API response", "Skopiowano": "Copied", "Zaznacz tekst poniżej i skopiuj": "Select the text below and copy it",
@@ -123,6 +143,16 @@
     [/^Kolor (\d+)$/, (m, n) => `Color ${n}`],
     [/^(.*) \(maks\. (\d+)\)$/, (m, a, n) => `${t(a)} (max ${n})`],
     [/^Zaimki: (.*)$/, (m, n) => `Pronouns: ${n}`],
+    [/^Słucha (.+)$/, (m, n) => `Listening to ${n}`],
+    [/^Ogląda (.+)$/, (m, n) => `Watching ${n}`],
+    [/^Rywalizuje w: (.+)$/, (m, n) => `Competing in ${n}`],
+    [/^Streamuje (.+)$/, (m, n) => `Streaming ${n}`],
+    [/^Ikona aplikacji (.+)$/, (m, n) => `App icon for ${n}`],
+    [/^Słuchaj razem z (.+)$/, (m, n) => `Listen along with ${n}`],
+    [/^Nie udało się pobrać z Lanyard \((.*)\)\.$/, (m, n) => `Couldn't fetch from Lanyard (${n}).`],
+    [/^Nie udało się połączyć z Lanyard \((.*)\)\.$/, (m, n) => `Couldn't reach Lanyard (${n}).`],
+    [/^(.*) \(oczekiwane: odmowa\)$/, (m, n) => `${n} (expected: refused)`],
+    [/^(\d+) = brak$/, (m, n) => `${n} = none`],
   ];
 
   function t(s) {

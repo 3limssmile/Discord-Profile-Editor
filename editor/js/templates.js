@@ -1,9 +1,4 @@
-/*
- * Discord DOM templates.
- * Every element, class and attribute below is copied from markup rendered by the Discord web client
- * (captured 2026-11-19 from the live client and from discord-profile-yebacducha.html). Only the data
- * (names, images, colours) is parameterised; structure is not invented.
- */
+/* Discord DOM templates: markup copied from the live web client; only the data is parameterised. */
 (function (global) {
   "use strict";
   const T = global.DiscordTheme;
@@ -71,25 +66,28 @@
   }
 
   // ---------------------------------------------------------------- banner
-  function banner({ height, radius, cx, cy, image, color }) {
+  function banner({ height, radius, cx, cy, image, color, extra = "" }) {
     const st = { "--custom-cutout-radius": `${radius}px`, "--custom-cutout-x": `${cx}px`, "--custom-cutout-y": cy };
     if (image) st["background-image"] = `url("${image}")`;
     st["background-color"] = color;
-    return `<div class="banner_vNEdYY" style="height: ${height}px; width: 100%;"><div class="fill_vNEdYY banner_s9bWOi" style="${esc(styleAttr(st))}"></div></div>`;
+    return `<div class="banner_vNEdYY" style="height: ${height}px; width: 100%;"><div class="fill_vNEdYY banner_s9bWOi${extra}" style="${esc(styleAttr(st))}"></div></div>`;
   }
 
   // ---------------------------------------------------------------- custom status bubble
-  function emojiImg(emoji) {
+  function emojiImg(emoji, url) {
+    // custom (server) emoji from a presence: Discord's emoji CDN image, alt = :name:
+    if (url) return `<img class="emoji emoji_HigqCD statusEmoji_rmCN9_" data-type="emoji" data-name="${esc(emoji)}" alt="${esc(emoji)}" draggable="false" src="${esc(url)}">`;
     if (!emoji) return "";
     const cp = [...emoji].map(c => c.codePointAt(0).toString(16)).filter(h => h !== "fe0f").join("-");
     // Discord ships twemoji artwork (hashed under discord.com/assets); same SVGs from the twemoji repo:
     return `<img class="emoji emoji_HigqCD statusEmoji_rmCN9_" data-type="emoji" data-name="${esc(emoji)}" alt="${esc(emoji)}" draggable="false" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.1.0/assets/svg/${cp}.svg">`;
   }
-  function customStatus({ text, emoji, name }) {
-    if (!text && !emoji) return "";
-    const content = extra => `<div class="content_rmCN9_${extra}">${emojiImg(emoji)}${text ? `<div class="defaultColor_MMUIw6 body-sm/normal_RAOoio statusText_rmCN9_" data-text-variant="body-sm/normal">${esc(text)}</div>` : ""}</div>`;
+  function customStatus({ text, emoji, emojiUrl, name }) {
+    if (!text && !emoji && !emojiUrl) return "";
+    const em = emojiImg(emoji, emojiUrl);
+    const content = extra => `<div class="content_rmCN9_${extra}">${em}${text ? `<div class="defaultColor_MMUIw6 body-sm/normal_RAOoio statusText_rmCN9_" data-text-variant="body-sm/normal">${esc(text)}</div>` : ""}</div>`;
     return `<div class="referenceContainer_rmCN9_"><div class="outer_rmCN9_"><span class="inner_rmCN9_">${content("")}${content(" referenceMeasurement_rmCN9_")}${content(" unclamped_rmCN9_ referenceMeasurement_rmCN9_")}</span></div></div>`
-      + `<div class="container_rmCN9_"><div class="outer_rmCN9_" role="group" aria-label="Status własny użytkownika ${esc(name)}"><span class="inner_rmCN9_"><div id="uid_274" class="content_rmCN9_" style="max-height: 18px;">${emojiImg(emoji)}${text ? `<div class="defaultColor_MMUIw6 body-sm/normal_RAOoio statusText_rmCN9_" data-text-variant="body-sm/normal">${esc(text)}</div>` : ""}</div></span></div>`
+      + `<div class="container_rmCN9_"><div class="outer_rmCN9_" role="group" aria-label="Status własny użytkownika ${esc(name)}"><span class="inner_rmCN9_"><div id="uid_274" class="content_rmCN9_" style="max-height: 18px;">${em}${text ? `<div class="defaultColor_MMUIw6 body-sm/normal_RAOoio statusText_rmCN9_" data-text-variant="body-sm/normal">${esc(text)}</div>` : ""}</div></span></div>`
       + `<div class="popover_yDAPhH statusPopover_yDAPhH wrapper_Z0MHyc"><span><div class="button_yDAPhH button_Z0MHyc" aria-label="Zareaguj na status" aria-haspopup="dialog" role="button" tabindex="0">${svg16(ICON.react, "icon_yDAPhH")}</div></span><span><div class="button_yDAPhH button_Z0MHyc" aria-label="Odpowiedz na status" aria-haspopup="dialog" role="button" tabindex="0">${svg16(ICON.reply, "icon_yDAPhH")}</div></span></div></div>`;
   }
 
@@ -136,8 +134,7 @@
     return `<div class="usernameAndPronounsRow_C2XpHA${pronouns ? " hasPronouns_C2XpHA" : ""}">${clickable ? `<div class="userTagClickable_C2XpHA clickable_C2XpHA" role="button" tabindex="0">${tagEl}</div>` : tagEl}${pr}${guildTag(tag)}${badges(badgeList)}</div>`;
   }
 
-  // ---------------------------------------------------------------- bio markup (subset of Discord markdown)
-  // timestamps <t:unix:style>, formatted like Discord's moment formats (LT, LTS, L, LL, LLL, LLLL, relative)
+  // ---------------------------------------------------------------- bio markup (subset of Discord markdown, <t:unix:style> in Discord's moment formats)
   const uiLang = () => (global.I18N && global.I18N.lang === "pl" ? "pl" : "en");
   function relativeTime(sec) {
     const pl = uiLang() === "pl", future = sec >= 0, a = Math.abs(sec);
@@ -221,8 +218,7 @@
   }
 
   // ---------------------------------------------------------------- right column (tabs + board)
-  // tabs: [{id, label}] ; selected: tab id ; panels rendered for "widgets" (Tablica) and "wishlist" (Lista życzeń)
-  function rightColumn({ tabs, selected, board, wishlist, expanded, owner }) {
+  function rightColumn({ tabs, selected, board, wishlist, expanded, owner, activities }) {
     const sel = tabs.some(t => t.id === selected) ? selected : tabs[0].id;
     const tabBar = tabs.map(t => { const on = t.id === sel; return `<div class="tabBarItem_y4ZEM5 item_6zZYhF${on ? " selected_6zZYhF" : ""}" role="tab" aria-selected="${on}"${on ? ` aria-controls="${t.id}-tab"` : ""} aria-disabled="false" tabindex="${on ? 0 : -1}" aria-label="${esc(t.label)}" data-tab="${t.id}"><div class="body-sm/semibold_RAOoio itemText_6zZYhF" data-text-variant="body-sm/semibold">${esc(t.label)}</div></div>`; }).join("");
     const label = tabs.find(t => t.id === sel).label;
@@ -230,12 +226,12 @@
     let body;
     if (sel === "wishlist") body = scroller(wishlist && wishlist.length ? " scroller_AI9GeR" : "", wishlistPanel(wishlist || []));
     else if (sel === "widgets") body = scroller(" scroller_9onezO", boardPanel(board || [], expanded, owner), ' data-scroller="true"');
+    else if (sel === "activity" && activityCards(activities).length) body = scroller(" scroller_5rJzHy", activityPanel(activities, owner));
     else body = scroller("", "");
     return `<div class="container_y4ZEM5"><div class="tabListScroller_y4ZEM5 thin_tqapBM scrollerBase_tqapBM fade_tqapBM" dir="ltr" style="overflow: scroll hidden;"><div class="top_6zZYhF" role="tablist" aria-orientation="horizontal">${tabBar}</div></div><div aria-label="${esc(label)}" class="tabBarPanel_y4ZEM5" role="tabpanel" id="${sel}-tab" tabindex="-1"><span class="hiddenVisually_FX8kaC"><h2>${esc(label)}</h2></span>${body}</div></div>`;
   }
 
-  // ---------------------------------------------------------------- Board (Tablica): game widgets
-  // widget types (module 540185): title, max games, layout; collapsed view shows `shown` items + "Pokaż więcej"
+  // ---------------------------------------------------------------- board widgets (module 540185); the collapsed view shows `shown` games
   const WIDGETS = {
     favorite_games: { title: "Ulubiona gra", max: 1, layout: "card", shown: 1 },
     current_games: { title: "Gry w rotacji", max: 5, layout: "cards", shown: 2 },
@@ -345,11 +341,184 @@
     return `<div class="headerRow_AI9GeR"><div class="body-xs/semibold_RAOoio" data-text-variant="body-xs/semibold" style="color: var(--text-subtle);">${count}</div>${button({ variant: "secondary", label: "Przeglądaj sklep", trail: CHEVRON_DOWN, extra: ' aria-expanded="false"' })}</div><ul class="grid_wsmVvi">${items.map(wishlistCard).join("")}</ul>`;
   }
 
+  // ---------------------------------------------------------------- activity cards (captured from the live client); activity shape: lanyardActivity() in editor.js
+  const ACT_ICON = {
+    placeholder: '<path fill="var(--white)" fill-rule="evenodd" d="M5 2a3 3 0 0 0-3 3v14a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3V5a3 3 0 0 0-3-3H5Zm6.81 7c-.54 0-1 .26-1.23.61A1 1 0 0 1 8.92 8.5 3.49 3.49 0 0 1 11.82 7c1.81 0 3.43 1.38 3.43 3.25 0 1.45-.98 2.61-2.27 3.06a1 1 0 0 1-1.96.37l-.19-1a1 1 0 0 1 .98-1.18c.87 0 1.44-.63 1.44-1.25S12.68 9 11.81 9ZM13 16a1 1 0 1 1-2 0 1 1 0 0 1 2 0Zm7-10.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0ZM18.5 20a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM7 18.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0ZM5.5 7a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z" clip-rule="evenodd" class=""></path>',
+    controller: '<path fill="var(--text-feedback-positive)" fill-rule="evenodd" d="M20.97 4.06c0 .18.08.35.24.43.55.28.9.82 1.04 1.42.3 1.24.75 3.7.75 7.09v4.91a3.09 3.09 0 0 1-5.85 1.38l-1.76-3.51a1.09 1.09 0 0 0-1.23-.55c-.57.13-1.36.27-2.16.27s-1.6-.14-2.16-.27c-.49-.11-1 .1-1.23.55l-1.76 3.51A3.09 3.09 0 0 1 1 17.91V13c0-3.38.46-5.85.75-7.1.15-.6.49-1.13 1.04-1.4a.47.47 0 0 0 .24-.44c0-.7.48-1.32 1.2-1.47l2.93-.62c.5-.1 1 .06 1.36.4.35.34.78.71 1.28.68a42.4 42.4 0 0 1 4.4 0c.5.03.93-.34 1.28-.69.35-.33.86-.5 1.36-.39l2.94.62c.7.15 1.19.78 1.19 1.47ZM20 7.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0ZM15.5 12a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM5 7a1 1 0 0 1 2 0v1h1a1 1 0 0 1 0 2H7v1a1 1 0 1 1-2 0v-1H4a1 1 0 1 1 0-2h1V7Z" clip-rule="evenodd" class=""></path>',
+    more: '<path fill="var(--interactive-text-default)" fill-rule="evenodd" d="M4 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm10-2a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm8 0a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z" clip-rule="evenodd" class=""></path>',
+    steam: '<path fill="currentColor" fill-rule="evenodd" d="M4.5 3.92A11.03 11.03 0 0 1 11.99 1v.02a11.06 11.06 0 0 1 9.87 6.09 10.96 10.96 0 0 1-5.9 15.15A10.99 10.99 0 0 1 1.4 15l4.22 1.74a3.12 3.12 0 0 0 6.17-.62v-.14l3.75-2.67h.08a4.16 4.16 0 0 0 2.95-7.08 4.15 4.15 0 0 0-7.1 2.94v.05l-2.62 3.8h-.18c-.62 0-1.23.19-1.75.54L1 11.1a10.96 10.96 0 0 1 3.5-7.2Zm3.4 13.76-1.35-.55a2.35 2.35 0 0 0 3.45.9 2.32 2.32 0 0 0 .33-3.54 2.34 2.34 0 0 0-2.5-.55l1.4.58a1.72 1.72 0 0 1-1.33 3.17ZM17.91 7.63a2.76 2.76 0 0 1-3.84 3.83 2.8 2.8 0 0 1-1.19-2.84 2.75 2.75 0 0 1 3.78-2.01c.5.22.94.57 1.24 1.02h.01Zm-4.03.38a2.09 2.09 0 1 0 3.66 1.96c.16-.38.2-.8.11-1.2-.08-.4-.28-.77-.57-1.07a2.1 2.1 0 0 0-3.2.32Z" clip-rule="evenodd" class=""></path>',
+    listenAlong: '<path fill="currentColor" d="M12 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM11.53 11A9.53 9.53 0 0 0 2 20.53c0 .81.66 1.47 1.47 1.47h.22c.24 0 .44-.17.5-.4.29-1.12.84-2.17 1.32-2.91.14-.21.43-.1.4.15l-.26 2.61c-.02.3.2.55.5.55h5.73c.37 0 .61-.38.5-.73a7 7 0 0 1 3.65-8.61c.4-.2.46-.78.05-.95a9.5 9.5 0 0 0-3.61-.71h-.94Z" class=""></path><path fill="currentColor" fill-rule="evenodd" d="M24 19a5 5 0 1 1-10 0 5 5 0 0 1 10 0Zm-2.77-.2-3.33-2.5a.25.25 0 0 0-.4.2v5c0 .2.24.32.4.2l3.33-2.5c.14-.1.14-.3 0-.4Z" clip-rule="evenodd" class=""></path>',
+  };
+  const SPOTIFY_BUTTON_SVG = '<svg aria-hidden="true" role="img" width="16" height="16" viewBox="0 0 16 16"><g fill="none" fill-rule="evenodd"><path fill="currentColor" d="M12.7609503,7.08043507 C10.1796226,5.54647845 5.92178025,5.40543597 3.45759439,6.15380317 C3.06179846,6.27398591 2.64333918,6.05046133 2.5234242,5.65450895 C2.40350922,5.25826952 2.62670026,4.83983073 3.02268744,4.71945662 C5.85139953,3.86028398 10.5538071,4.02620506 13.52548,5.79134121 C13.8813999,6.00280925 13.9981592,6.46277616 13.7872083,6.81834866 C13.5760661,7.17449528 13.1160095,7.2919031 12.7609503,7.08043507 Z M12.7456938,9.37785148 C12.5639139,9.67256952 12.1782795,9.76502256 11.883727,9.58404861 C9.72377106,8.25738585 6.4301382,7.87299604 3.87475822,8.64810544 C3.54335063,8.74813503 3.19341953,8.56150265 3.09273996,8.2309159 C2.99292418,7.89984962 3.17979084,7.55075308 3.51062257,7.45005215 C6.42975429,6.56484307 10.0587298,6.99354129 12.5395359,8.51700243 C12.8340884,8.69826409 12.9268019,9.08380478 12.7456938,9.37785148 Z M11.7108365,11.5428368 C11.566471,11.780912 11.2582675,11.8554793 11.0223905,11.7103962 C9.13604653,10.5509855 6.76173752,10.28918 3.96555508,10.9314428 C3.69610478,10.9935661 3.42751778,10.823788 3.36603055,10.5528184 C3.30435146,10.2819451 3.47260203,10.0118436 3.74262788,9.95000969 C6.80260111,9.2465882 9.42736749,9.54929481 11.5446963,10.8504123 C11.7807651,10.995399 11.8551061,11.3055334 11.7108365,11.5428368 Z M0,7.99990447 C0,12.4185663 3.58181579,16 8,16 C12.4183753,16 16,12.4185663 16,7.99990447 C16,3.58172026 12.4183753,0 8,0 C3.58181579,0 0,3.58172026 0,7.99990447 Z"></path><rect width="16" height="16"></rect></g></svg>';
+  const SPOTIFY_PLATFORM_ICON = "assets/f6833ce4dd20c1fb.svg"; // /assets/f6833ce4dd20c1fb.svg on discord.com
+  const ACT_SIZE = { popout: [60, 24], sidebar: [60, 24], modal: [100, 32] }; // [image, small image]
+  // header text: BMTj28 "Gra", rmnkz4 "Słucha Spotify", 4CQq9Q / NF5xop / mqdfDc / oHF7Ch "Streamuje|Słucha|Ogląda|Rywalizuje w: {name}"
+  function activityLabel(a) {
+    if (a.spotify) return "Słucha Spotify";
+    switch (a.type) {
+      case 1: return `Streamuje ${a.name}`;
+      case 2: return `Słucha ${a.name}`;
+      case 3: return `Ogląda ${a.name}`;
+      case 5: return `Rywalizuje w: ${a.name}`;
+      default: return "Gra";
+    }
+  }
+  // durations: ActivityTimer shows h:mm:ss / m:ss, Spotify's bar mm:ss; spoken forms 8qlkqW / 9GBidO, "{a} z {b}" bnnNER
+  const pad2 = n => String(n).padStart(2, "0");
+  function clock(ms, padMinutes) {
+    const t = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60;
+    return h ? `${h}:${pad2(m)}:${pad2(s)}` : `${padMinutes ? pad2(m) : m}:${pad2(s)}`;
+  }
+  function spoken(ms, withHours = true) {
+    const t = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor((withHours ? t % 3600 : t) / 60), s = t % 60;
+    const pl = uiLang() === "pl";
+    const f = (n, one, other) => `${n} ${n === 1 ? one : other}`;
+    const H = n => pl ? f(n, "godzina", "godz.") : f(n, "hour", "hours");
+    const M = n => pl ? f(n, "minuta", "min") : f(n, "minute", "minutes");
+    const S = n => pl ? f(n, "sekunda", "s") : f(n, "second", "seconds");
+    return (withHours && h ? `${H(h)}, ` : "") + `${M(m)}, ${S(s)}`;
+  }
+  // the editor ticks timers and bars every second without re-rendering: they are collected in DOM order
+  let ticks = { timers: [], bars: [] };
+  function timerText(start) { const el = Date.now() - start; return { spoken: spoken(el), clock: clock(el) }; }
+  function barState({ start, end }) {
+    const dur = Math.max(1, end - start), el = Math.min(Math.max(0, Date.now() - start), dur), pct = el / dur * 100;
+    const of = uiLang() === "pl" ? "z" : "of";
+    return { el: clock(el, true), dur: clock(dur, true), pct, now: Math.round(pct), text: `${spoken(el, false)} ${of} ${spoken(dur, false)}` };
+  }
+  let actUid = 0;
+  const aid = () => `_r_act${actUid++}_`;
+  const actButton = (label, { full = false, busy = true, icon = "", aria = "", describedBy = "" } = {}) =>
+    `<button data-mana-component="button" role="button"${busy ? ' aria-busy="false"' : ""} class="button_F7qvhY sm_F7qvhY secondary_F7qvhY${label ? " hasText_F7qvhY" : ""}${full ? " fullWidth_F7qvhY" : ""}" type="button"${aria ? ` aria-label="${esc(aria)}"` : ""}${describedBy ? ` aria-describedby="${describedBy}"` : ""}><div class="buttonChildrenWrapper_F7qvhY"><div class="buttonChildren_F7qvhY">${icon}${label ? `<span class="lineClamp1_MMUIw6 body-sm/medium_RAOoio" data-text-variant="body-sm/medium">${esc(label)}</span>` : ""}</div></div></button>`;
+
+  // one activity card; ctx = "popout" | "sidebar" | "modal"
+  function activityCard(a, ctx, owner) {
+    const modal = ctx === "modal", [S, s] = ACT_SIZE[ctx];
+    const hid = aid(), tid = aid();
+    const ov = html => modal ? html : `<div class="overflow__WDjet">${html}</div><span style="display: none;"></span>`;
+    const headerVariant = ctx === "sidebar"
+      ? `<div class="body-sm/medium_RAOoio headerText_Bu4Al8" id="${hid}" data-text-variant="body-sm/medium"`
+      : `<div class="body-xs/medium_RAOoio headerText_Bu4Al8" id="${hid}" data-text-variant="body-xs/medium"`;
+    // the modal leaves Spotify's header menu empty
+    const menu = modal && a.spotify ? "" : `<div class="contextMenu_Bu4Al8" aria-expanded="false" aria-label="Więcej" role="button" tabindex="0">${svg16(ACT_ICON.more)}</div>`;
+    const header = `<div class="header_Bu4Al8">${headerVariant} style="color: var(--text-strong);"><div class="overflow__WDjet">${esc(activityLabel(a))}</div><span style="display: none;"></span>${a.spotify ? `<div role="image" aria-label="Spotify" aria-hidden="false" class="platformIcon_Bu4Al8" style="mask-image: url(&quot;${SPOTIFY_PLATFORM_ICON}&quot;);"></div>` : ""}</div><div class="headerContextMenu_Bu4Al8">${menu}</div></div>`;
+
+    const game = a.type === 0, clickable = a.spotify || (game && !!a.appId);
+    const src = a.large || a.appIcon || "";
+    let image;
+    if (!src) {
+      image = `<svg class="contentImage_DmENtF contentImage_1AI0dL aspectRatio_1AI0dL image_Bu4Al8" aria-hidden="true" role="img" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" fill="none" viewBox="0 0 24 24" style="max-width: ${S}px;">${ACT_ICON.placeholder}</svg>`;
+    } else {
+      const alt = a.large ? (a.largeText || "") : `Ikona aplikacji ${a.name}`; // tiKyYg
+      const imgId = aid(), tip = a.large && a.largeText ? aid() : "";
+      const img = `<img class="contentImage_DmENtF contentImage_1AI0dL aspectRatio_1AI0dL" alt="${esc(alt)}" aria-describedby="${imgId}" src="${esc(src)}" style="max-width: ${S}px; min-height: ${S}px;"><span id="${imgId}" class="hiddenVisually_FX8kaC">${esc(alt)}</span>`;
+      let small = "";
+      if (a.small) {
+        const t1 = a.smallText ? aid() : "", t2 = a.smallText ? aid() : "";
+        small = `<div class="smallImagePosition_1AI0dL"><div class="smallImageContainer_1AI0dL"${t1 ? ` aria-describedby="${t1}"` : ""}><img class="contentImage_DmENtF contentImage_1AI0dL" alt="${esc(a.smallText || "")}"${t2 ? ` aria-describedby="${t2}"` : ""} src="${esc(a.small)}" style="max-width: ${s}px; min-height: ${s}px;">${t2 ? `<span id="${t2}" class="hiddenVisually_FX8kaC">${esc(a.smallText)}</span>` : ""}</div>${t1 ? `<span id="${t1}" class="hiddenVisually_FX8kaC">${esc(a.smallText)}</span>` : ""}</div>`;
+      }
+      const box = a.small
+        ? `<svg width="${S}" height="${S}" class="svg_SZ8p4i imageContainer_1AI0dL" viewBox="0 0 ${S} ${S}"${tip ? ` aria-describedby="${tip}"` : ""}><foreignObject x="0" y="0" width="${S}" height="${S}" overflow="visible" mask="url(#svg-mask-content-image-${S})">${img}</foreignObject></svg>`
+        : `<div class="imageContainer_1AI0dL"${tip ? ` aria-describedby="${tip}"` : ""}>${img}</div>`;
+      const inner = box + (tip ? `<span id="${tip}" class="hiddenVisually_FX8kaC">${esc(a.largeText)}</span>` : "");
+      image = clickable
+        ? `<div class="imagePosition_1AI0dL clickableImage_Bu4Al8"><div class="clickable_1AI0dL" role="button" tabindex="0">${inner}</div>${small}</div>`
+        : `<div class="imagePosition_1AI0dL image_Bu4Al8">${inner}${small}</div>`;
+    }
+
+    const hTag = ctx === "popout" ? "h3" : "h4";
+    const titleText = game ? a.name : (a.details || a.name);
+    const lines = (game ? [a.details, a.state] : a.spotify ? [] : [a.state]).filter(Boolean);
+    const title = `<${hTag} class="heading-xs/semibold_RAOoio defaultColor_HtJY5C" id="${tid}" data-text-variant="heading-xs/semibold" style="color: var(--text-default);">${ov(esc(titleText))}</${hTag}>`;
+    const line = html => `<div class="body-xs/normal_RAOoio" data-text-variant="body-xs/normal" style="color: var(--text-default);">${ov(html)}</div>`;
+    let head;
+    if (a.spotify) {
+      const artists = String(a.state || "").split("; ").filter(Boolean).map(x => `<div class="clickableText_Bu4Al8 inline_Bu4Al8" role="button" tabindex="0">${esc(x)}</div>`).join(", ");
+      head = `<div><div class="clickableText_Bu4Al8" role="button" tabindex="0">${title}</div>${artists ? line(artists) : ""}</div>`;
+    } else {
+      const inner = title + lines.map(l => line(esc(l))).join("");
+      head = clickable ? `<div class="clickableText_Bu4Al8" role="button" tabindex="0">${inner}</div>` : `<div>${inner}</div>`;
+    }
+
+    let badges = "", bar = "";
+    if (a.type !== 1) {
+      const start = a.start || a.created;
+      let timer = "";
+      if (a.type !== 2 && start) {
+        ticks.timers.push(start);
+        const t = timerText(start);
+        timer = `<div class="badgeContainer_CTWncy"><svg aria-hidden="true" role="img" xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="none" viewBox="0 0 24 24">${ACT_ICON.controller}</svg><div class="tabularNumbers_MMUIw6 body-xs/normal_RAOoio fontCode_1a6Bd3" data-text-variant="body-xs/normal" style="color: var(--text-feedback-positive);"><span tag="span" role="timer" class="hiddenVisually_FX8kaC">${esc(t.spoken)}</span><span aria-hidden="true">${esc(t.clock)}</span></div></div>`;
+      }
+      badges = `<div class="badgesContainer_CTWncy badges_Bu4Al8">${timer}</div>`;
+      if (a.type === 2 && a.start && a.end) {
+        ticks.bars.push({ start: a.start, end: a.end });
+        const b = barState(a);
+        const txt = v => `<div class="body-xs/normal_RAOoio text_-wKTcX" aria-hidden="true" data-text-variant="body-xs/normal" style="color: var(--text-default);">${v}</div>`;
+        bar = `<div class="container_-wKTcX">${txt(b.el)}<div role="progressbar" class="bar_-wKTcX" aria-label="Postęp odtwarzania" aria-valuenow="${b.now}" aria-valuemin="0" aria-valuemax="100" aria-valuetext="${esc(b.text)}"><div class="progress_-wKTcX" style="width: ${b.pct}%;"></div></div>${txt(b.dur)}</div>`;
+      }
+    }
+
+    // Steam button: the app's third_party_skus
+    let actions = "";
+    if (a.spotify) {
+      const r = aid();
+      actions = modal
+        ? `<div class="actions_Bu4Al8">${actButton("Słuchaj razem", { describedBy: r })}<span id="${r}" class="hiddenVisually_FX8kaC">Słuchaj razem z ${esc(owner)}</span>${actButton("Połącz z Spotify")}</div>`
+        : `<div class="actions_Bu4Al8"><div class="primaryButton_Bu4Al8">${actButton("Połącz z Spotify", { full: true, icon: SPOTIFY_BUTTON_SVG })}</div><span>${actButton("", { aria: "Słuchaj razem", icon: svg16(ACT_ICON.listenAlong, "icon_F7qvhY") })}</span><span id="${r}" class="hiddenVisually_FX8kaC">Słuchaj razem z ${esc(owner)}</span></div>`;
+    } else if (game && a.steam) {
+      actions = `<div class="actions_Bu4Al8">${actButton("Pobierz na Steam", { full: !modal, busy: false, icon: svg16(ACT_ICON.steam, "icon_F7qvhY") })}</div>`;
+    }
+
+    const details = `<div class="details_Bu4Al8">${head}${badges}${bar}${modal ? actions : ""}</div>`;
+    const body = `<div class="body_Bu4Al8"><div class="content_Bu4Al8">${image}${details}</div></div>${modal ? "" : actions}`;
+    return modal
+      ? `<article aria-labelledby="${hid} ${tid}"><div class="overlay_P1YEjQ card_Bu4Al8 card_Bu4Al8">${header}${body}</div></article>`
+      : `<article aria-labelledby="${hid} ${tid}"><div class="clickableContainer_Bu4Al8"><div class="focusTarget_EEwkB0" aria-label="Zobacz całą aktywność" role="button" tabindex="0"></div><div class="overlay_P1YEjQ card_Bu4Al8 card_Bu4Al8 card_M2WrKU">${header}${body}</div></div></article>`;
+  }
+  // which activities get a card: no custom status (4) / hang status (6); only the first game (Discord shows one "Gra")
+  function activityCards(list) {
+    let game = false;
+    return (list || []).filter(a => {
+      if (a.type === 4 || a.type === 6) return false;
+      if (a.type === 0) { if (game) return false; game = true; }
+      return true;
+    });
+  }
+  function activityPanel(list, owner) {
+    const cards = activityCards(list); if (!cards.length) return "";
+    const id = aid();
+    return `<section class="section_NcvRRg section_bnpVhc" aria-labelledby="${id}"><div class="headings_NcvRRg"><div class="header_NcvRRg" style="color: var(--text-subtle);"><h3 class="body-xs/medium_RAOoio defaultColor_HtJY5C" id="${id}" data-text-variant="body-xs/medium" style="color: currentcolor;">Obecna aktywność</h3></div></div><ul class="cards_5rJzHy">${cards.map(a => `<li>${activityCard(a, "modal", owner)}</li>`).join("")}</ul></section>`;
+  }
+  // stacked cards (module 80330): first card plus a peeking background card when there are more
+  function cardsList(heading, hTag, first, more) {
+    const id = aid();
+    return `<section aria-labelledby="${id}" class="container_M2WrKU"><span class="hiddenVisually_FX8kaC"><${hTag} id="${id}">${esc(heading)}</${hTag}></span><ul class="cardsList_M2WrKU${more ? " hasMultipleCards_M2WrKU" : ""}" aria-labelledby="${id}" tabindex="-1"><li class="firstCardContainer_M2WrKU">${first}</li>${more ? `<li class="backgroundCardContainer_M2WrKU" aria-label="${uiLang() === "pl" ? "Pokaż więcej" : "View More"}" role="button" tabindex="0"><div class="overlay_P1YEjQ backgroundCard_M2WrKU"></div></li>` : ""}</ul></section>`;
+  }
+  function activitySection(list, ctx, owner) {
+    const cards = activityCards(list); if (!cards.length) return "";
+    return cardsList("Obecna aktywność", ctx === "popout" ? "h2" : "h3", activityCard(cards[0], ctx, owner), cards.length > 1);
+  }
+  // "Kolekcja gier" breadcrumb (module 494213 K): unique games of all board widgets, first 4 icons, "+N" on the last
+  function gameCollection(board, ctx) {
+    const byKey = new Map();
+    for (const w of board || []) for (const g of w.games || []) { const k = g.id || g.name; if (k && !byKey.has(k)) byKey.set(k, g); }
+    if (!byKey.size) return "";
+    const shown = [...byKey.values()].filter(g => g.icon).slice(0, 4);
+    const rest = byKey.size - shown.length, icon48 = u => u.replace(/\?.*$/, "") + "?size=48&keep_aspect_ratio=false";
+    const icons = shown.map((g, i) => {
+      const count = i === shown.length - 1 && byKey.size > 4;
+      return `<div class="icon_s6-upr"><img class="${count ? "displayCount_s6-upr" : ""}" alt="${esc(g.name)}" src="${esc(/cdn\.discordapp\.com\/app-icons\//.test(g.icon) ? icon48(g.icon) : g.icon)}">${count ? `<div class="displayCountText_s6-upr"><div class="defaultColor_MMUIw6 body-xs/medium_RAOoio displayCountTextColor_s6-upr" data-text-variant="body-xs/medium">+${rest}</div></div>` : ""}</div>`;
+    }).join("");
+    const label = ctx === "sidebar"
+      ? `<div class="body-sm/medium_RAOoio" data-text-variant="body-sm/medium" style="color: var(--text-strong);">Kolekcja gier</div>`
+      : `<div class="body-xs/medium_RAOoio" data-text-variant="body-xs/medium" style="color: var(--text-strong);">Kolekcja gier</div>`;
+    return cardsList("Widgety", ctx === "popout" ? "h2" : "h3", `<div class="breadcrumb_s6-upr" aria-label="Kolekcja gier" role="button" tabindex="0"><div class="overlay_P1YEjQ innerContainer_s6-upr card_M2WrKU">${label}<div class="icons_s6-upr">${icons}</div></div></div>`, false);
+  }
+
   // ---------------------------------------------------------------- profile effect layer
   const profileEffect = label => `<div class="profileEffects_ZjcCyW" aria-label="${esc(label)}" role="img"><div class="inner_ZjcCyW"></div></div>`;
 
   // ---------------------------------------------------------------- root wrappers
-  // client theme -> classes Discord puts on themed containers (observed: "theme-dark theme-darker", "theme-dark theme-midnight")
   const CLIENT_THEME = { dark: "theme-dark", darker: "theme-dark theme-darker", midnight: "theme-dark theme-midnight", light: "theme-light" };
   let clientTheme = "darker";
   function themeClasses(theme) {
@@ -362,7 +531,9 @@
   const customCls = th => th.theme == null ? "" : " custom-theme-background custom-user-profile-theme" + (th.synced ? " profile-theme-synced-with-user-theme" : "");
   function setClientTheme(t) { clientTheme = CLIENT_THEME[t] ? t : "darker"; }
 
+  const resetRender = () => { ticks = { timers: [], bars: [] }; actUid = 0; };
   function modal(p) {
+    resetRender();
     const themed = p.theme.theme != null;
     const rootCls = `outer_P1YEjQ ${themeClasses(p.theme.theme)} user-profile-modal-v2${customCls(p.theme)} outer_ZhNJfE profileContentOuter_s3DB6Y`;
     const st = esc(styleAttr(p.theme.style));
@@ -371,7 +542,7 @@
       + `<div class="${rootCls}" style="${st}"><div class="inner_P1YEjQ profileContentInner_s3DB6Y"><div class="profileCardToastContainer_s3DB6Y"></div><div class="scrim_cNDDnH"></div><div class="profileContentColumns_s3DB6Y"><main class="profile_s3DB6Y" aria-busy="false">`
       + `<div class="profileHeader_s3DB6Y"><div class="profileHeaderBannerContainer_s3DB6Y">${banner({ height: 140, radius: 68, cx: 92, cy: "calc(100% - 0px)", image: p.bannerImage, color: p.bannerColor })}</div>`
       + avatar({ size: 120, src: p.avatar, status: p.status, name: p.username, decorationSrc: p.decoration(240), clickableLabel: "Wyświetl zdjęcie profilowe" })
-      + customStatus({ text: p.statusText, emoji: p.statusEmoji, name: p.displayName })
+      + customStatus({ text: p.statusText, emoji: p.statusEmoji, emojiUrl: p.statusEmojiUrl, name: p.displayName })
       + `</div><div class="profileBody_s3DB6Y scrollbarGutterStable_tqapBM thin_tqapBM scrollerBase_tqapBM fade_tqapBM" dir="ltr" style="overflow: hidden scroll;"><div><div><div class="displayNameRow_C2XpHA lg_C2XpHA">${displayName({ name: p.displayName, variant: "heading-xl/semibold", style: p.nameStyle })}</div>${usernameRow({ username: p.username, pronouns: p.pronouns, tag: p.guildTag, badgeList: p.badges })}</div><div></div></div>`
       + `<div class="profileButtons_s3DB6Y">${button({ variant: "primary", label: "Wiadomość", icon: ICON.message })}<span>${button({ aria: "Znajomy", icon: ICON.friend, extra: ' aria-expanded="false"' })}</span><span>${button({ aria: "Więcej", icon: ICON.more, extra: ' aria-expanded="false"' })}</span></div>`
       + bioSection(p.bio) + memberSince(p.memberSince, p.guildContext, "uid_279") + textSection("Znajomi od", p.friendsSince, "uid_280")
@@ -380,20 +551,40 @@
   }
 
   function popout(p) {
+    resetRender();
     const themed = p.theme.theme != null;
     const cls = `outer_P1YEjQ ${themeClasses(p.theme.theme)} user-profile-popout${customCls(p.theme)} themeContainer_NOlkhE`;
     return `<div class="${cls}" style="${esc(styleAttr(p.theme.style))}"><div class="inner_P1YEjQ">`
       + `<div class="wrapper_xpwejc"><span><div class="bannerButton_C4gRrZ" aria-label="Dodaj znajomego" aria-disabled="false" aria-busy="false" role="button" tabindex="0"><svg aria-hidden="true" role="img" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24">${ICON.addFriend}</svg></div></span><div class="overflowButtonContainer_3gdX7C"><div><span><div class="bannerButton_C4gRrZ" aria-label="Więcej" aria-disabled="false" aria-busy="false" aria-expanded="false" role="button" tabindex="0"><svg aria-hidden="true" role="img" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24">${ICON.more}</svg></div></span></div></div></div>`
       + `<div class="header_NOlkhE">${banner({ height: 105, radius: 46, cx: 56, cy: "calc(100% - 4px)", image: p.bannerImage, color: p.bannerColor })}`
       + avatar({ size: 80, src: p.avatar, status: p.status, name: p.username, decorationSrc: p.decoration(160), clickableLabel: "Wyświetl pełny profil" })
-      + customStatus({ text: p.statusText, emoji: p.statusEmoji, name: p.displayName })
+      + customStatus({ text: p.statusText, emoji: p.statusEmoji, emojiUrl: p.statusEmojiUrl, name: p.displayName })
       + `</div><div class="body_NOlkhE scrollbarGutterStable_tqapBM thin_tqapBM scrollerBase_tqapBM fade_tqapBM" dir="ltr" style="overflow: hidden scroll;"><div><div class="displayNameRow_C2XpHA">${displayName({ name: p.displayName, variant: "heading-lg/semibold", style: p.nameStyle, clickable: true })}<div class="displayNameTrailing_C2XpHA"><span><div class="button_AMrbh3" aria-label="Dodaj notkę (widoczną tylko dla Ciebie)" role="button" tabindex="0">${svg16(ICON.note)}</div></span></div></div>${usernameRow({ username: p.username, pronouns: p.pronouns, tag: p.guildTag, badgeList: p.badges, clickable: true })}</div>`
       + bioSection(p.bio) + memberSince(p.memberSince, p.guildContext, "uid_p279")
+      + (p.collection ? gameCollection(p.collection, "popout") : "") + activitySection(p.activities, "popout", p.displayName)
       + `</div><div class="footer_NOlkhE"></div></div>${p.effect ? profileEffect(p.effect.label) : ""}</div>`;
   }
 
+  // DM profile sidebar (user-profile-sidebar-redesign)
+  function sidebar(p) {
+    resetRender();
+    const cls = `outer_P1YEjQ ${themeClasses(p.theme.theme)} user-profile-sidebar${customCls(p.theme)} themeContainer_S_xUx6 user-profile-sidebar-redesign`;
+    const bio = p.bio ? `<section class="section_NcvRRg" aria-labelledby="uid_s91"><span class="hiddenVisually_FX8kaC"><h3 id="uid_s91">O mnie</h3></span><div class="descriptionClamp_BcddaK"><div class="markup_ku1OHH bio_qjJ3Wv"><div class="body-sm/normal_RAOoio bioText_qjJ3Wv" data-text-variant="body-sm/normal" style="color: var(--text-strong);">${bioMarkup(p.bio)}</div></div></div></section>` : "";
+    const since = p.memberSince && !(p.guildContext && p.guildContext.joined)
+      ? `<section class="section_NcvRRg" aria-labelledby="uid_s95"><div class="headings_NcvRRg"><div class="header_NcvRRg" style="color: var(--text-strong);"><h3 class="body-xs/semibold_RAOoio defaultColor_HtJY5C" id="uid_s95" data-text-variant="body-xs/semibold" style="color: currentcolor;">Członek od</h3></div></div><div class="defaultColor_MMUIw6 body-sm/normal_RAOoio" data-text-variant="body-sm/normal">${esc(p.memberSince)}</div></section>`
+      : memberSince(p.memberSince, p.guildContext, "uid_s95");
+    const cards = (p.collection ? gameCollection(p.collection, "sidebar") : "") + activitySection(p.activities, "sidebar", p.displayName);
+    return `<div class="${cls}" style="${esc(styleAttr(p.theme.style))}"><div class="inner_P1YEjQ"><div class="scrollerFade_S_xUx6 scrollbarGutterStable_tqapBM none_tqapBM scrollerBase_tqapBM" dir="ltr" style="overflow: hidden scroll;">`
+      + `<div class="wrapper_xpwejc"><span><div class="bannerButton_C4gRrZ" aria-label="Znajomy" aria-disabled="false" aria-busy="false" aria-expanded="false" role="button" tabindex="0">${svg16(ICON.friend)}</div></span><div class="overflowButtonContainer_3gdX7C"><div><span><div class="bannerButton_C4gRrZ" aria-label="Więcej" aria-disabled="false" aria-busy="false" aria-expanded="false" role="button" tabindex="0">${svg16(ICON.more)}</div></span></div></div></div>`
+      + `<div class="header_S_xUx6">${banner({ height: 105, radius: 46, cx: 54, cy: "calc(100% - 10px)", image: p.bannerImage, color: p.bannerColor, extra: " banner_S_xUx6" })}`
+      + avatar({ size: 80, src: p.avatar, status: p.status, name: p.username, decorationSrc: p.decoration(160), clickableLabel: "Wyświetl pełny profil" })
+      + customStatus({ text: p.statusText, emoji: p.statusEmoji, emojiUrl: p.statusEmojiUrl, name: p.displayName })
+      + `</div><div class="body_A7qlid"><div class="info_A7qlid"><div><div class="displayNameRow_C2XpHA">${displayName({ name: p.displayName, variant: "heading-lg/semibold", style: p.nameStyle, clickable: true })}<div class="displayNameTrailing_C2XpHA"><span><div class="button_AMrbh3" aria-label="Dodaj notkę (widoczną tylko dla Ciebie)" role="button" tabindex="0">${svg16(ICON.note)}</div></span></div></div>${usernameRow({ username: p.username, pronouns: p.pronouns, tag: p.guildTag, badgeList: p.badges, clickable: true })}</div></div>`
+      + bio + since + (cards ? `<div class="cards_A7qlid">${cards}</div>` : "")
+      + `</div></div><div class="redesignFooter_YBm90d"><button data-mana-component="button" role="button" class="button_F7qvhY md_F7qvhY secondary_F7qvhY hasText_F7qvhY fullWidth_F7qvhY" type="button"><div class="buttonChildrenWrapper_F7qvhY"><div class="buttonChildren_F7qvhY"><span class="lineClamp1_MMUIw6 body-md/medium_RAOoio" data-text-variant="body-md/medium">Wyświetl pełny profil</span></div></div></button></div></div>${p.effect ? profileEffect(p.effect.label) : ""}</div>`;
+  }
+
   function masks() {
-    // static masks copied from the live client + size-specific masks generated with Discord's own formulas
     // container exactly as Discord renders it (Masks component): 1x1 viewBox so "100%" in mask rects resolves to 1
     return `<svg viewBox="0 0 1 1" style="position: absolute; pointer-events: none; top: -1px; left: -1px; width: 1px; height: 1px;" aria-hidden="true"><defs>`
       + `<mask id="svg-mask-avatar-default" maskContentUnits="objectBoundingBox" viewBox="0 0 1 1"><circle fill="white" cx="0.5" cy="0.5" r="0.5"></circle></mask>`
@@ -403,8 +594,31 @@
       + `<mask id="svg-mask-status-offline" maskContentUnits="objectBoundingBox" viewBox="0 0 1 1"><circle fill="white" cx="0.5" cy="0.5" r="0.5"></circle><circle fill="black" cx="0.5" cy="0.5" r="0.25"></circle></mask>`
       + `<mask id="svg-mask-status-streaming" maskContentUnits="objectBoundingBox" viewBox="0 0 1 1"><circle fill="white" cx="0.5" cy="0.5" r="0.5"></circle><polygon fill="black" points="0.35,0.25 0.78301275,0.5 0.35,0.75"></polygon></mask>`
       + T.avatarStatusMask(80) + T.avatarStatusMask(120) + T.decorationStatusMask(80) + T.decorationStatusMask(120)
+      // activity image cut-outs for 60px (popout/sidebar) and 100px (modal)
+      + `<mask id="svg-mask-content-image-60" maskContentUnits="objectBoundingBox" viewBox="0 0 1 1"><rect fill="white" x="0" y="0" width="100%" height="100%"></rect><circle fill="black" cx="0.8666666666666667" cy="0.8666666666666667" r="0.23333333333333334"></circle></mask>`
+      + `<mask id="svg-mask-content-image-100" maskContentUnits="objectBoundingBox" viewBox="0 0 1 1"><rect fill="white" x="0" y="0" width="100%" height="100%"></rect><circle fill="black" cx="0.88" cy="0.88" r="0.2"></circle></mask>`
       + `</defs></svg>`;
   }
 
-  global.DiscordTemplates = { modal, popout, masks, esc, STATUS_LABEL, CLIENT_THEME, setClientTheme, WIDGETS, TAG_GROUPS, TAGS, layoutTags, toggleTags };
+  // timers and playback bars are updated in place, in the DOM order they were rendered
+  function tickActivities(root) {
+    const timers = root.querySelectorAll(".badgeContainer_CTWncy [role=timer]");
+    ticks.timers.forEach((start, i) => {
+      const el = timers[i]; if (!el) return;
+      const t = timerText(start);
+      if (el.textContent !== t.spoken) el.textContent = t.spoken;
+      if (el.nextElementSibling && el.nextElementSibling.textContent !== t.clock) el.nextElementSibling.textContent = t.clock;
+    });
+    const bars = root.querySelectorAll(".container_-wKTcX");
+    ticks.bars.forEach((b, i) => {
+      const box = bars[i]; if (!box) return;
+      const s = barState(b), [el, bar, dur] = box.children;
+      el.textContent = s.el; dur.textContent = s.dur;
+      bar.setAttribute("aria-valuenow", s.now); bar.setAttribute("aria-valuetext", s.text);
+      bar.firstElementChild.style.width = s.pct + "%";
+    });
+    return ticks.timers.length + ticks.bars.length > 0;
+  }
+
+  global.DiscordTemplates = { modal, popout, sidebar, masks, esc, STATUS_LABEL, CLIENT_THEME, setClientTheme, WIDGETS, TAG_GROUPS, TAGS, layoutTags, toggleTags, activityCards, tickActivities };
 })(window);

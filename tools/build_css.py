@@ -3,7 +3,7 @@ Tree-shake Discord's real CSS down to what the editor templates use.
 
 Inputs
   _capture/css/*.css                 Discord stylesheets downloaded from discord.com/assets
-  discord-profile-yebacducha.html    original scrape (only for 3 lazy modules missing from the live build)
+  discord-profile-yebacducha.html    optional original scrape (lazy modules, also in _capture/css/zz_lazy_scrape.css)
   editor/index.html                  editor page with the Discord DOM templates (scanned for class names / vars)
 
 Outputs
@@ -23,7 +23,7 @@ PLAIN_ALLOWED = set("""
 theme-dark theme-light theme-darker theme-midnight images-dark images-light visual-refresh platform-web
 density-default font-size-16 has-webkit-scrollbar full-motion enlarge-target-size
 custom-theme-background custom-client-theme custom-user-profile-theme profile-theme-synced-with-user-theme
-user-profile-popout user-profile-modal-v2 user-profile-sidebar emoji
+user-profile-popout user-profile-modal-v2 user-profile-sidebar user-profile-sidebar-redesign emoji
 """.split())
 # module hashes whose *every* class may be toggled by the editor JS (not all appear in static markup)
 DYNAMIC_MODULES = {"or4Hj-", "OAgVZM", "XpIUHy", "ZjcCyW", "rmCN9_", "IqWmhA", "C2XpHA"}
@@ -194,9 +194,7 @@ def filter_rules(css, used_classes, used_modules, src):
     return out
 
 
-# ---------------------------------------------------------------- viewport media queries
-# The preview pane is smaller than a desktop window, so Discord's (min|max)-(width|height) media queries would pick
-# tablet/mobile values. Evaluate them for a desktop window instead: true -> unwrap the rules, false -> drop them.
+# Discord's viewport media queries would pick mobile values in the small preview: evaluate them for a desktop window
 VIEWPORT = {"width": 1920, "height": 1080}
 MQ_FEATURE = re.compile(r"^\(\s*(min|max)-(width|height)\s*:\s*([\d.]+)px\s*\)$")
 
@@ -325,7 +323,7 @@ def main():
     editor_css = open(os.path.join(EDITOR, "editor.css"), encoding="utf-8").read()
     used_classes = set(m.group(0) for m in re.finditer(r"[A-Za-z][\w-]*?_[A-Za-z0-9_-]{6}(?![\w-])", corpus))
     used_classes |= set(re.findall(r"\b[a-z][\w-]*(?:/[\w-]+)?_RAOoio\b", corpus))  # text variants like body-sm/normal_RAOoio
-    used_modules = {c.rsplit("_", 1)[1] for c in used_classes} | DYNAMIC_MODULES
+    used_modules = {c[-6:] for c in used_classes} | DYNAMIC_MODULES  # hashes are 6 chars and may contain "_" (S_xUx6)
     USED_ATTRS.update(set(re.findall(r"\s(data-[\w-]+|aria-[\w-]+|role|dir|style|disabled|type|href|tabindex|draggable)=", corpus)))
     seed_vars = set(re.findall(r"--[\w-]+", corpus)) | set(VAR_RE.findall(editor_css))
 
@@ -338,8 +336,9 @@ def main():
         items += filter_rules(css, {c.replace("/", "∕") for c in used_classes},
                               used_modules, os.path.basename(f))
 
-    # 3 lazy modules that were not in the live build we downloaded: take them from the user's scrape
-    scrape = open(os.path.join(ROOT, "discord-profile-yebacducha.html"), encoding="utf-8").read()
+    # lazy modules missing from the live build (also kept in _capture/css/zz_lazy_scrape.css, so the scrape is optional)
+    scrape_path = os.path.join(ROOT, "discord-profile-yebacducha.html")
+    scrape = open(scrape_path, encoding="utf-8").read() if os.path.exists(scrape_path) else "<style></style>"
     style = scrape[scrape.find("<style>") + 7: scrape.find("</style>")]
     style = strip_comments(style).replace("\\/", "∕")
     lazy = {"W5z7fj", "I0Hvcn", "VlBwYX"}
