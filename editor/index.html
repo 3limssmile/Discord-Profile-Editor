@@ -108,10 +108,11 @@
         <label class="file">Prześlij plik<input id="bannerImageFile" type="file" accept="image/*"><span class="btn file-pick">Wybierz plik</span></label>
         <button type="button" id="bannerImageClear" class="btn">Usuń baner</button>
       </div>
-      <div class="row">
+      <div class="row" data-needs="!themeOn">
         <label class="f narrow">Kolor<input id="bannerColor" type="color"></label>
         <label class="check"><input type="checkbox" id="bannerAuto"> Kolor z awatara</label>
       </div>
+      <div class="sub" data-needs="themeOn">Motyw profilu jest włączony, więc baner ma jego kolor główny (tak jak na Discordzie).</div>
     </details>
 
     <details data-k="theme"><summary>Motyw profilu (Nitro)</summary>

@@ -223,7 +223,8 @@
       statusText: state.statusText, statusEmoji: state.statusEmoji, statusEmojiUrl: state.statusEmojiUrl,
       activities: state.activities, collection: state.showBoard ? state.board : null,
       decoration: decorationSrc,
-      bannerImage: state.bannerImage, bannerColor: state.bannerColor,
+      // Discord paints the banner with the theme's primary colour before accent_color (seen on a live profile)
+      bannerImage: state.bannerImage, bannerColor: state.themeOn ? state.themePrimary : state.bannerColor,
       nameStyle: state.nameOn ? { enabled: true, font: state.nameFont, effect: state.nameEffect, colors: state.nameColors } : null,
       guildTag: state.tagOn ? { text: state.tagText, badge: tagBadgeSrc() } : null,
       // custom badges (any icon URL) go after Discord's own, so badges Discord adds later can be shown too
@@ -336,7 +337,10 @@
     scheduleRender();
   }
   function syncDisabled() {
-    form.querySelectorAll("[data-needs]").forEach(el => { el.hidden = !state[el.dataset.needs]; });
+    form.querySelectorAll("[data-needs]").forEach(el => {
+      const k = el.dataset.needs;
+      el.hidden = k[0] === "!" ? !!state[k.slice(1)] : !state[k];
+    });
   }
 
   // fill selects

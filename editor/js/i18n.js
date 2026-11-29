@@ -62,6 +62,7 @@
     "Status i aktywność (gry, Spotify) z": "Status and activity (games, Spotify) from",
     ". Konto musi być na serwerze Lanyard (discord.gg/lanyard).": ". The account has to be in the Lanyard server (discord.gg/lanyard).",
     "Importuj też awatar, dekorację, styl nazwy i tag": "Also import avatar, decoration, name style and tag", "Aktualizuj na żywo": "Live updates",
+    "Motyw profilu jest włączony, więc baner ma jego kolor główny (tak jak na Discordzie).": "The profile theme is on, so the banner uses its primary color (as on Discord).",
     "Odśwież": "Refresh", "Wyloguj": "Log out", "Aktywność na żywo (Lanyard)": "Live activity (Lanyard)",
     "global_name (wyświetlana nazwa)": "global_name (display name)", "avatar animowany (a_)": "animated avatar (a_)",
     "dekoracja jest w katalogu edytora": "decoration is in the editor's catalog", "brak w katalogu → link do assetu": "not in the catalog → asset link",
